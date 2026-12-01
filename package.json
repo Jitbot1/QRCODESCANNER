@@ -1,0 +1,49 @@
+{
+  "name": "shpe-texas-state-website",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "build": "vite build",
+    "start": "NODE_ENV=production node server.ts",
+    "lint": "eslint .",
+    "preview": "vite preview",
+    "sim:service": "tsx server/verilogSimService.ts",
+    "verilog:build": "mkdir -p hardware/verilog/build && iverilog -g2005 -Wall -o hardware/verilog/build/fpga_sim.vvp hardware/verilog/uart_rx.v hardware/verilog/uart_tx.v hardware/verilog/access_control_fsm.v hardware/verilog/fpga_access_top.v hardware/verilog/sim_uart_host.v",
+    "verilog:test": "mkdir -p hardware/verilog/build && iverilog -g2005 -Wall -o hardware/verilog/build/tb.vvp hardware/verilog/uart_rx.v hardware/verilog/uart_tx.v hardware/verilog/access_control_fsm.v hardware/verilog/fpga_access_top.v hardware/verilog/tb_access_control.v && vvp hardware/verilog/build/tb.vvp",
+    "verilog:test:src": "mkdir -p src/verilog/build && iverilog -g2005 -Wall -o src/verilog/build/tb_access_controller.vvp src/verilog/access_controller.v src/verilog/tb_access_controller.v && vvp src/verilog/build/tb_access_controller.vvp"
+  },
+  "dependencies": {
+    "@emailjs/browser": "^5.0.3",
+    "@splidejs/react-splide": "^0.7.12",
+    "@types/express": "^5.0.6",
+    "express": "^5.3.0",
+    "firebase": "^12.19.0",
+    "html5-qrcode": "^2.3.8",
+    "lucide-react": "^0.344.0",
+    "qrcode.react": "^4.2.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.22.2",
+    "tsx": "^4.23.15",
+    "vite": "^7.2.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.9.1",
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "@types/react": "^18.3.5",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "autoprefixer": "^10.4.18",
+    "eslint": "^9.9.1",
+    "eslint-plugin-react-hooks": "^5.1.0-rc.0",
+    "eslint-plugin-react-refresh": "^0.4.11",
+    "globals": "^15.9.0",
+    "pngjs": "^7.0.0",
+    "postcss": "^8.4.35",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5.5.3",
+    "typescript-eslint": "^8.3.0"
+  }
+}

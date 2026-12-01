@@ -1,0 +1,9 @@
+node_modules
+**/.DS_Store
+
+.env
+CLAUDE.md
+.claude/
+docs
+hardware/verilog/build/
+src/verilog/build/
