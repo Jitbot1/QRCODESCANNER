@@ -59,14 +59,38 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
+async function parseJsonResponse<T extends Record<string, unknown>>(
+  res: Response,
+  endpoint: string
+): Promise<T> {
+  const rawText = await res.text();
+  if (!rawText || !rawText.trim()) {
+    throw new Error(
+      `Access-control API (${endpoint}) returned an empty response (HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ''}). Ensure the backend server is running.`
+    );
+  }
+  try {
+    return JSON.parse(rawText) as T;
+  } catch {
+    const preview = rawText.trim().slice(0, 140).replace(/\s+/g, ' ');
+    throw new Error(
+      `Access-control API (${endpoint}) returned non-JSON response (HTTP ${res.status}): ${preview}`
+    );
+  }
+}
+
 export async function fetchFpgaStatus(): Promise<FpgaHardwareResponse> {
   const headers = await getAuthHeaders();
   const res = await fetch('/api/access-control/status', { headers });
-  const data = await res.json();
-  if (!res.ok || !data.ok) {
+  const data = await parseJsonResponse<{
+    ok?: boolean;
+    error?: string;
+    hardware?: FpgaHardwareResponse;
+  }>(res, '/api/access-control/status');
+  if (!res.ok || !data.ok || !data.hardware) {
     throw new Error(data.error || 'Failed to read FPGA controller status');
   }
-  return data.hardware as FpgaHardwareResponse;
+  return data.hardware;
 }
 
 export async function authorizeWithFpgaController(params: {
@@ -86,11 +110,15 @@ export async function authorizeWithFpgaController(params: {
     headers,
     body: JSON.stringify(params),
   });
-  const data = await res.json();
-  if (!res.ok || !data.ok) {
+  const data = await parseJsonResponse<{
+    ok?: boolean;
+    error?: string;
+    hardware?: FpgaHardwareResponse;
+  }>(res, '/api/access-control/authorize');
+  if (!res.ok || !data.ok || !data.hardware) {
     throw new Error(data.error || 'FPGA authorization request failed');
   }
-  return data.hardware as FpgaHardwareResponse;
+  return data.hardware;
 }
 
 export async function triggerFpgaDoorOverride(): Promise<FpgaHardwareResponse> {
@@ -99,11 +127,15 @@ export async function triggerFpgaDoorOverride(): Promise<FpgaHardwareResponse> {
     method: 'POST',
     headers,
   });
-  const data = await res.json();
-  if (!res.ok || !data.ok) {
+  const data = await parseJsonResponse<{
+    ok?: boolean;
+    error?: string;
+    hardware?: FpgaHardwareResponse;
+  }>(res, '/api/access-control/override');
+  if (!res.ok || !data.ok || !data.hardware) {
     throw new Error(data.error || 'FPGA door override failed');
   }
-  return data.hardware as FpgaHardwareResponse;
+  return data.hardware;
 }
 
 export async function resetFpgaSession(): Promise<FpgaHardwareResponse> {
@@ -112,11 +144,15 @@ export async function resetFpgaSession(): Promise<FpgaHardwareResponse> {
     method: 'POST',
     headers,
   });
-  const data = await res.json();
-  if (!res.ok || !data.ok) {
+  const data = await parseJsonResponse<{
+    ok?: boolean;
+    error?: string;
+    hardware?: FpgaHardwareResponse;
+  }>(res, '/api/access-control/reset');
+  if (!res.ok || !data.ok || !data.hardware) {
     throw new Error(data.error || 'FPGA session reset failed');
   }
-  return data.hardware as FpgaHardwareResponse;
+  return data.hardware;
 }
 
 export async function runFpgaVerilogTestbench(): Promise<{
@@ -130,7 +166,14 @@ export async function runFpgaVerilogTestbench(): Promise<{
     method: 'POST',
     headers,
   });
-  const data = await res.json();
+  const data = await parseJsonResponse<{
+    ok?: boolean;
+    error?: string;
+    success?: boolean;
+    passed?: number;
+    failed?: number;
+    output?: string;
+  }>(res, '/api/access-control/testbench');
   if (!res.ok) {
     throw new Error(data.error || 'Failed to execute Verilog testbench');
   }

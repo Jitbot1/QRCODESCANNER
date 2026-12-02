@@ -122,7 +122,11 @@ export async function fetchFirestoreDoc(
   if (!res.ok) {
     throw new Error(`Firestore read failed (${res.status}) for ${collectionName}/${docId}`);
   }
-  const json = (await res.json()) as FirestoreDocPayload;
+  const raw = await res.text();
+  if (!raw.trim()) {
+    return null;
+  }
+  const json = JSON.parse(raw) as FirestoreDocPayload;
   return decodeFirestoreDocument(json);
 }
 
@@ -164,7 +168,11 @@ async function queryCollectionByStringField(
     throw new Error(`Firestore query failed (${res.status}) on ${collectionId}`);
   }
 
-  const rows = (await res.json()) as Array<{ document?: FirestoreDocPayload }>;
+  const raw = await res.text();
+  if (!raw.trim()) {
+    return null;
+  }
+  const rows = JSON.parse(raw) as Array<{ document?: FirestoreDocPayload }>;
   const firstDoc = rows.find((r) => r.document)?.document;
   return firstDoc ? decodeFirestoreDocument(firstDoc) : null;
 }

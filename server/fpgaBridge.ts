@@ -276,7 +276,20 @@ async function transmitOverSimService(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ txFrameHex: txHex }),
   });
-  const data = (await resp.json()) as { ok?: boolean; error?: string; simulation?: RawIverilogSimOutput };
+  const raw = await resp.text();
+  if (!raw.trim()) {
+    throw new Error(
+      `Local Verilog simulation service returned an empty response (HTTP ${resp.status}) at ${endpoint}`
+    );
+  }
+  let data: { ok?: boolean; error?: string; simulation?: RawIverilogSimOutput };
+  try {
+    data = JSON.parse(raw) as { ok?: boolean; error?: string; simulation?: RawIverilogSimOutput };
+  } catch {
+    throw new Error(
+      `Local Verilog simulation service returned invalid JSON (HTTP ${resp.status}) at ${endpoint}`
+    );
+  }
   if (!resp.ok || !data.ok || !data.simulation) {
     throw new Error(
       data.error || `Local Verilog simulation service error (${resp.status}) at ${endpoint}`
@@ -535,7 +548,11 @@ export async function runVerilogSelfTestbench(): Promise<{
   if (simServiceUrl || requestedTransport === 'sim-service') {
     const endpoint = `${(simServiceUrl || 'http://127.0.0.1:4001').replace(/\/+$/, '')}/testbench`;
     const resp = await fetch(endpoint, { method: 'POST' });
-    const data = (await resp.json()) as {
+    const raw = await resp.text();
+    if (!raw.trim()) {
+      throw new Error(`Simulation service testbench returned empty response (${resp.status})`);
+    }
+    const data = JSON.parse(raw) as {
       success?: boolean;
       passed?: number;
       failed?: number;

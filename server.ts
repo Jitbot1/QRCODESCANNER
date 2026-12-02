@@ -348,6 +348,40 @@ async function startServer() {
     }
   });
 
+  // Ensure unmatched /api/* routes always return JSON (never empty body or HTML)
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ ok: false, error: 'API endpoint not found' });
+  });
+
+  // Global Express error handler so malformed JSON or middleware failures return JSON
+  app.use(
+    (
+      err: unknown,
+      req: express.Request,
+      res: express.Response,
+      next: express.NextFunction
+    ) => {
+      if (res.headersSent) {
+        next(err);
+        return;
+      }
+      if (req.path.startsWith('/api')) {
+        const status =
+          typeof err === 'object' &&
+          err !== null &&
+          'status' in err &&
+          typeof (err as { status?: unknown }).status === 'number'
+            ? (err as { status: number }).status
+            : 500;
+        const message =
+          err instanceof Error ? err.message : 'Internal server error';
+        res.status(status).json({ ok: false, error: message });
+        return;
+      }
+      next(err);
+    }
+  );
+
   // ===========================================================================
   // 3. Vite Dev Middleware / Production Static SPA Fallback
   // ===========================================================================
@@ -361,7 +395,7 @@ async function startServer() {
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
+    app.get('/{*splat}', (_req, res) => {
       const indexFile = path.join(distDir, 'index.html');
       if (fs.existsSync(indexFile)) {
         res.sendFile(indexFile);
