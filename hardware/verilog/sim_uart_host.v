@@ -1,15 +1,5 @@
-// ============================================================================
 // Module: sim_uart_host
 // Description: Icarus Verilog UART Co-Simulation Harness for Backend Integration.
-//   - Restores FPGA hardware registers & duplicate-admission CAM state from
-//     +STATE_IN=<path> (if present) so FPGA hardware memory persists across
-//     backend transactions.
-//   - Bit-bangs an 8-byte UART command frame (+TX_HEX=16hexchars) into
-//     fpga_access_top.uart_rx_pin at real 8N1 serial timing.
-//   - Captures FSM transitions, actuator waveforms (lock, LEDs, buzzer), and
-//     decodes the 8-byte UART response frame from fpga_access_top.uart_tx_pin.
-//   - Persists updated FPGA registers & CAM state to +STATE_OUT=<path>.
-// ============================================================================
 `timescale 1ns / 1ps
 
 module sim_uart_host;
@@ -68,7 +58,6 @@ module sim_uart_host;
     reg [63:0]   tx_frame_hex;
     reg [7:0]    rx_pkt [0:7];
 
-    // Waveform & FSM trace capture
     reg [2:0] prev_fsm_state;
     reg       seen_lock;
     reg       seen_green;
@@ -170,7 +159,6 @@ module sim_uart_host;
         rst_n = 1'b1;
         repeat (2) @(posedge clk);
 
-        // Restore persistent FPGA hardware state registers & duplicate CAM if file exists
         if (state_in_path != "") begin
             fd = $fopen(state_in_path, "r");
             if (fd != 0) begin
@@ -196,7 +184,6 @@ module sim_uart_host;
             end
         end
 
-        // Bit-bang 8-byte UART frame to FPGA uart_rx_pin
         uart_send_byte(tx_frame_hex[63:56]);
         uart_send_byte(tx_frame_hex[55:48]);
         uart_send_byte(tx_frame_hex[47:40]);
@@ -206,13 +193,11 @@ module sim_uart_host;
         uart_send_byte(tx_frame_hex[15:8]);
         uart_send_byte(tx_frame_hex[7:0]);
 
-        // Receive 8-byte UART response from FPGA uart_tx_pin
         for (idx = 0; idx < 8; idx = idx + 1) begin
             uart_recv_byte(rx_pkt[idx]);
         end
         repeat (4) @(posedge clk);
 
-        // Save updated persistent FPGA hardware state
         if (state_out_path != "") begin
             fd = $fopen(state_out_path, "w");
             if (fd != 0) begin
@@ -232,7 +217,6 @@ module sim_uart_host;
             end
         end
 
-        // Emit structured telemetry line for backend parser
         $write("UART_RX_HEX=%02x%02x%02x%02x%02x%02x%02x%02x ",
                rx_pkt[0], rx_pkt[1], rx_pkt[2], rx_pkt[3],
                rx_pkt[4], rx_pkt[5], rx_pkt[6], rx_pkt[7]);
