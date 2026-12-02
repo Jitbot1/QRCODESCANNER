@@ -4,7 +4,7 @@
 
 module sim_uart_host;
 
-    localparam integer CLKS_PER_BIT        = 4;
+    localparam integer CLKS_PER_BIT        = 16;
     localparam integer MAX_MEMBERS         = 128;
     localparam integer ACTUATE_CYCLES      = 24;
     localparam integer BUZZER_PULSE_CYCLES = 4;
@@ -69,6 +69,12 @@ module sim_uart_host;
     integer   trace_len;
     reg [2:0] trace_states [0:31];
 
+    // UART receive diagnostic
+    always @(posedge clk) begin
+    if (dut.u_uart_rx.rx_valid)
+        $display("UART BYTE RECEIVED: %02h", dut.u_uart_rx.rx_data);
+    end
+
     always @(posedge clk) begin
         if (rst_n) begin
             if (lock_relay) seen_lock   <= 1'b1;
@@ -90,17 +96,20 @@ module sim_uart_host;
     end
 
     task uart_send_byte(input [7:0] data);
-        integer b;
-        begin
-            uart_rx_pin = 1'b0;
-            repeat (CLKS_PER_BIT) @(posedge clk);
-            for (b = 0; b < 8; b = b + 1) begin
-                uart_rx_pin = data[b];
-                repeat (CLKS_PER_BIT) @(posedge clk);
-            end
-            uart_rx_pin = 1'b1;
-            repeat (CLKS_PER_BIT) @(posedge clk);
+    integer b;
+    begin
+        @(negedge clk);
+        uart_rx_pin = 1'b0;
+        repeat (CLKS_PER_BIT) @(negedge clk);
+
+        for (b = 0; b < 8; b = b + 1) begin
+            uart_rx_pin = data[b];
+            repeat (CLKS_PER_BIT) @(negedge clk);
         end
+
+        uart_rx_pin = 1'b1;
+        repeat (CLKS_PER_BIT) @(negedge clk);
+    end
     endtask
 
     task uart_recv_byte(output [7:0] data);
