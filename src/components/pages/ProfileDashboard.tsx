@@ -1007,17 +1007,12 @@ export const ProfileDashboard: React.FC = () => {
                 <QRCodeSVG
                   value={JSON.stringify({
                     uid: user.uid,
-                    netid: userProfile?.netid || userProfile?.studentId || (user.email?.split('@')[0]),
-                    displayName: userProfile?.fullName || userProfile?.displayName || user.displayName || 'SHPE User',
-                    fullName: userProfile?.fullName || userProfile?.displayName || user.displayName || 'SHPE User',
-                    email: user.email || '',
-                    isDuePaying: isDuePaying,
-                    memberStatus: isDuePaying ? 'active_member' : 'guest_visitor',
-                    type: 'shpe-txst-member-pass'
+                    netid: userProfile?.netid || userProfile?.studentId || (user.email?.split('@')[0] || ''),
+                    type: 'shpe-pass'
                   })}
-                  size={165}
-                  level="H"
-                  fgColor={isDuePaying ? "#501214" : "#1A1A1A"} // Texas State Maroon for active members, Slate for visitors
+                  size={200}
+                  level="M"
+                  fgColor="#000000"
                   bgColor="#ffffff"
                   includeMargin={true}
                   className="rounded-lg"

@@ -18,6 +18,8 @@ import {
   resetFpgaSession,
   triggerFpgaDoorOverride,
   runFpgaVerilogTestbench,
+  getFpgaApiBaseUrl,
+  setFpgaApiBaseUrl,
 } from '../services/fpgaAccessService';
 
 interface FpgaControllerPanelProps {
@@ -42,6 +44,8 @@ export const FpgaControllerPanel: React.FC<FpgaControllerPanelProps> = ({
     failed: number;
     output: string;
   } | null>(null);
+  const [backendUrlInput, setBackendUrlInput] = useState(() => getFpgaApiBaseUrl());
+  const [showBackendConfig, setShowBackendConfig] = useState(() => Boolean(getFpgaApiBaseUrl()));
 
   useEffect(() => {
     if (latestHardware) {
@@ -149,9 +153,69 @@ export const FpgaControllerPanel: React.FC<FpgaControllerPanelProps> = ({
       </div>
 
       {error && (
-        <div className="p-3 bg-red-950/80 border border-red-700 text-red-200 rounded-xl text-xs flex items-center space-x-2">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-red-400" />
-          <span>{error}</span>
+        <div className="p-3 bg-red-950/80 border border-red-700 text-red-200 rounded-xl text-xs space-y-2">
+          <div className="flex items-start space-x-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
+            <span>{error}</span>
+          </div>
+          {canControlHardware && !showBackendConfig && (
+            <button
+              type="button"
+              onClick={() => setShowBackendConfig(true)}
+              className="text-[11px] font-bold underline text-amber-300 hover:text-amber-200"
+            >
+              Configure Controller Backend URL (e.g. http://localhost:3000)
+            </button>
+          )}
+        </div>
+      )}
+
+      {canControlHardware && showBackendConfig && (
+        <div className="p-3 bg-gray-900 border border-gray-700 rounded-xl space-y-2">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-bold text-gray-200">
+              Controller Backend URL (leave blank for same-origin /api)
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowBackendConfig(false)}
+              className="text-gray-400 hover:text-white"
+            >
+              Hide
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="url"
+              placeholder="http://localhost:3000"
+              value={backendUrlInput}
+              onChange={(e) => setBackendUrlInput(e.target.value)}
+              className="flex-1 min-w-[200px] px-3 py-1.5 bg-black border border-gray-700 rounded-lg text-xs font-mono text-white"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setFpgaApiBaseUrl(backendUrlInput);
+                void refreshStatus();
+              }}
+              className="px-3 py-1.5 bg-[#501214] hover:bg-[#6a1a1d] text-white rounded-lg text-xs font-bold"
+            >
+              Connect
+            </button>
+            {getFpgaApiBaseUrl() && (
+              <button
+                type="button"
+                onClick={() => {
+                  setBackendUrlInput('');
+                  setFpgaApiBaseUrl('');
+                  void refreshStatus();
+                }}
+                className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded-lg text-xs font-bold"
+              >
+                Use Same-Origin
+              </button>
+            )}
+          </div>
         </div>
       )}
 

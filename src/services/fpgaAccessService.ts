@@ -44,6 +44,39 @@ export interface FpgaHardwareResponse {
   timestamp: string;
 }
 
+const API_BASE_STORAGE_KEY = 'shpe_fpga_api_base_url';
+
+export function getFpgaApiBaseUrl(): string {
+  try {
+    const stored = typeof window !== 'undefined' ? window.localStorage.getItem(API_BASE_STORAGE_KEY) : '';
+    if (stored && stored.trim()) {
+      return stored.trim().replace(/\/+$/, '');
+    }
+  } catch {
+    // ignore storage access issues
+  }
+  const envUrl = (import.meta.env.VITE_ACCESS_CONTROL_API_URL as string | undefined) || '';
+  return envUrl.trim().replace(/\/+$/, '');
+}
+
+export function setFpgaApiBaseUrl(url: string): void {
+  try {
+    const clean = url.trim().replace(/\/+$/, '');
+    if (clean) {
+      window.localStorage.setItem(API_BASE_STORAGE_KEY, clean);
+    } else {
+      window.localStorage.removeItem(API_BASE_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage access issues
+  }
+}
+
+function buildApiUrl(endpoint: string): string {
+  const base = getFpgaApiBaseUrl();
+  return base ? `${base}${endpoint}` : endpoint;
+}
+
 async function getAuthHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -64,15 +97,30 @@ async function parseJsonResponse<T extends Record<string, unknown>>(
   endpoint: string
 ): Promise<T> {
   const rawText = await res.text();
-  if (!rawText || !rawText.trim()) {
+  const trimmed = rawText.trim();
+
+  if (res.status === 405) {
+    throw new Error(
+      `This URL is serving static frontend files only (HTTP 405 on ${endpoint}), so the Express + Verilog backend (server.ts) is not running here. Open the Development App URL or run "npm run dev" locally and set the Controller Backend URL (e.g. http://localhost:3000) in the Verilog Controller panel below.`
+    );
+  }
+
+  if (!trimmed) {
     throw new Error(
       `Access-control API (${endpoint}) returned an empty response (HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ''}). Ensure the backend server is running.`
     );
   }
+
+  if (/^<!doctype\s+html/i.test(trimmed) || /^<html/i.test(trimmed)) {
+    throw new Error(
+      `This URL returned HTML instead of the Express + Verilog JSON API for ${endpoint} (static SPA hosting). Use the Development App URL or run "npm run dev" locally and set the Controller Backend URL below.`
+    );
+  }
+
   try {
     return JSON.parse(rawText) as T;
   } catch {
-    const preview = rawText.trim().slice(0, 140).replace(/\s+/g, ' ');
+    const preview = trimmed.slice(0, 140).replace(/\s+/g, ' ');
     throw new Error(
       `Access-control API (${endpoint}) returned non-JSON response (HTTP ${res.status}): ${preview}`
     );
@@ -81,7 +129,7 @@ async function parseJsonResponse<T extends Record<string, unknown>>(
 
 export async function fetchFpgaStatus(): Promise<FpgaHardwareResponse> {
   const headers = await getAuthHeaders();
-  const res = await fetch('/api/access-control/status', { headers });
+  const res = await fetch(buildApiUrl('/api/access-control/status'), { headers });
   const data = await parseJsonResponse<{
     ok?: boolean;
     error?: string;
@@ -105,7 +153,7 @@ export async function authorizeWithFpgaController(params: {
   eventActive?: boolean;
 }): Promise<FpgaHardwareResponse> {
   const headers = await getAuthHeaders();
-  const res = await fetch('/api/access-control/authorize', {
+  const res = await fetch(buildApiUrl('/api/access-control/authorize'), {
     method: 'POST',
     headers,
     body: JSON.stringify(params),
@@ -123,7 +171,7 @@ export async function authorizeWithFpgaController(params: {
 
 export async function triggerFpgaDoorOverride(): Promise<FpgaHardwareResponse> {
   const headers = await getAuthHeaders();
-  const res = await fetch('/api/access-control/override', {
+  const res = await fetch(buildApiUrl('/api/access-control/override'), {
     method: 'POST',
     headers,
   });
@@ -140,7 +188,7 @@ export async function triggerFpgaDoorOverride(): Promise<FpgaHardwareResponse> {
 
 export async function resetFpgaSession(): Promise<FpgaHardwareResponse> {
   const headers = await getAuthHeaders();
-  const res = await fetch('/api/access-control/reset', {
+  const res = await fetch(buildApiUrl('/api/access-control/reset'), {
     method: 'POST',
     headers,
   });
@@ -162,7 +210,7 @@ export async function runFpgaVerilogTestbench(): Promise<{
   output: string;
 }> {
   const headers = await getAuthHeaders();
-  const res = await fetch('/api/access-control/testbench', {
+  const res = await fetch(buildApiUrl('/api/access-control/testbench'), {
     method: 'POST',
     headers,
   });

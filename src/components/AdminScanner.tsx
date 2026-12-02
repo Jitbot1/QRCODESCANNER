@@ -17,7 +17,7 @@ import {
   FlipHorizontal
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Html5Qrcode } from 'html5-qrcode';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { useAuth, UserProfile } from '../context/useAuth';
 import { collection, doc, getDoc, getDocs, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -58,10 +58,13 @@ export const AdminScanner: React.FC = () => {
   const [selectedCameraId, setSelectedCameraId] = useState<string>('');
   const [quickPayMember, setQuickPayMember] = useState<UserProfile | null>(null);
   const [latestHardware, setLatestHardware] = useState<FpgaHardwareResponse | null>(null);
+  const [cameraRetryTick, setCameraRetryTick] = useState(0);
 
   const qrScannerRef = useRef<Html5Qrcode | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const isProcessingRef = useRef(false);
+  const processScanRef = useRef<(rawText: string) => Promise<void>>(async () => {});
+  const cameraRunIdRef = useRef(0);
 
   // Subscribe to live dynamic merit point categories configured by admin
   useEffect(() => {
@@ -129,48 +132,85 @@ export const AdminScanner: React.FC = () => {
     setIsProcessing(true);
 
     try {
+      const trimmed = rawText.trim();
       let targetUid = '';
       let targetNetId = '';
+      let targetEmail = '';
+
+      if (/\/check-in(\?|$)/i.test(trimmed) || (trimmed.startsWith('http') && trimmed.includes('code='))) {
+        throw new Error('That is a student self check-in QR code. Please scan the student\'s Digital Member Pass QR code from their Profile (or enter their NetID manually).');
+      }
 
       // Check if QR code is JSON format
-      if (rawText.startsWith('{') && rawText.endsWith('}')) {
+      if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
         try {
-          const parsed = JSON.parse(rawText);
-          targetUid = parsed.uid || '';
-          targetNetId = parsed.netid || '';
+          const parsed = JSON.parse(trimmed) as { uid?: string; netid?: string; studentId?: string; email?: string };
+          targetUid = (parsed.uid || '').trim();
+          targetNetId = (parsed.netid || parsed.studentId || '').trim();
+          targetEmail = (parsed.email || '').trim();
         } catch {
-          targetUid = rawText.trim();
+          targetUid = trimmed;
         }
+      } else if (trimmed.includes('@')) {
+        targetEmail = trimmed.toLowerCase();
+        targetNetId = trimmed.split('@')[0].toLowerCase();
       } else {
-        targetUid = rawText.trim();
+        targetUid = trimmed;
       }
 
-      // If input looks like NetID (5 chars), query user by NetID or studentId
+      // Resolve member from Firestore by UID, NetID, studentId, or email
       let resolvedMember: UserProfile | null = null;
-      if (targetNetId || targetUid.length === 5) {
-        const netIdToSearch = (targetNetId || targetUid).toLowerCase();
-        const usersRef = collection(db, 'users');
-        const q = query(usersRef, where('netid', '==', netIdToSearch));
-        const snap = await getDocs(q);
-        if (!snap.empty) {
-          resolvedMember = snap.docs[0].data() as UserProfile;
-          targetUid = resolvedMember.uid;
-        }
-      }
+      const usersRef = collection(db, 'users');
 
-      if (!resolvedMember && targetUid) {
+      if (targetUid) {
         try {
           const userDocSnap = await getDoc(doc(db, 'users', targetUid));
           if (userDocSnap.exists()) {
             resolvedMember = userDocSnap.data() as UserProfile;
           }
         } catch {
-          // ignore lookup fallback
+          // ignore direct UID lookup fallback
         }
       }
 
-      if (!targetUid) {
+      const netIdCandidates = Array.from(
+        new Set(
+          [targetNetId, !resolvedMember ? targetUid : '']
+            .map((v) => v.trim().toLowerCase())
+            .filter((v) => v && !v.includes(' '))
+        )
+      );
+
+      for (const candidate of netIdCandidates) {
+        if (resolvedMember) break;
+        const netIdSnap = await getDocs(query(usersRef, where('netid', '==', candidate)));
+        if (!netIdSnap.empty) {
+          resolvedMember = netIdSnap.docs[0].data() as UserProfile;
+          targetUid = resolvedMember.uid;
+          break;
+        }
+        const studentIdSnap = await getDocs(query(usersRef, where('studentId', '==', candidate)));
+        if (!studentIdSnap.empty) {
+          resolvedMember = studentIdSnap.docs[0].data() as UserProfile;
+          targetUid = resolvedMember.uid;
+          break;
+        }
+      }
+
+      const emailCandidate = (targetEmail || (!resolvedMember && targetUid.includes('@') ? targetUid : '')).trim().toLowerCase();
+      if (!resolvedMember && emailCandidate) {
+        const emailSnap = await getDocs(query(usersRef, where('email', '==', emailCandidate)));
+        if (!emailSnap.empty) {
+          resolvedMember = emailSnap.docs[0].data() as UserProfile;
+          targetUid = resolvedMember.uid;
+        }
+      }
+
+      if (!targetUid && !resolvedMember) {
         throw new Error('Invalid QR code format. Missing user identifier.');
+      }
+      if (resolvedMember && !targetUid) {
+        targetUid = resolvedMember.uid;
       }
 
       const activeEvent = selectedEvent === 'Custom' ? (customEventName || 'Custom Event') : selectedEvent;
@@ -307,23 +347,37 @@ export const AdminScanner: React.FC = () => {
     }
   }, [pointValue, selectedEvent, customEventName, user?.email]);
 
+  useEffect(() => {
+    processScanRef.current = handleProcessScan;
+  }, [handleProcessScan]);
+
   const stopCamera = useCallback(async () => {
-    if (qrScannerRef.current) {
+    cameraRunIdRef.current += 1;
+    const scanner = qrScannerRef.current;
+    qrScannerRef.current = null;
+    if (scanner) {
       try {
-        if (qrScannerRef.current.isScanning) {
-          await qrScannerRef.current.stop();
+        if (scanner.isScanning) {
+          await scanner.stop();
         }
-        qrScannerRef.current.clear();
+        scanner.clear();
       } catch (err) {
         console.warn('Error stopping camera:', err);
       }
-      qrScannerRef.current = null;
     }
     setCameraState('stopped');
   }, []);
 
+  const createQrReader = (elementId: string) =>
+    new Html5Qrcode(elementId, {
+      formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+      useBarCodeDetectorIfSupported: true,
+      verbose: false,
+    });
+
   const startCamera = useCallback(async (facing: 'environment' | 'user' = 'environment', overrideDeviceId?: string) => {
     if (!isAdmin) return;
+    const runId = ++cameraRunIdRef.current;
     setCameraError(null);
     setCameraState('starting');
 
@@ -337,20 +391,24 @@ export const AdminScanner: React.FC = () => {
     try {
       // 1. Clean up any existing scanner instance
       if (qrScannerRef.current) {
-        try {
-          if (qrScannerRef.current.isScanning) {
-            await qrScannerRef.current.stop();
-          }
-          qrScannerRef.current.clear();
-        } catch {
-          // ignore
-        }
+        const existingScanner = qrScannerRef.current;
         qrScannerRef.current = null;
+        try {
+          if (existingScanner.isScanning) {
+            await existingScanner.stop();
+          }
+          existingScanner.clear();
+        } catch {
+          // ignore cleanup error
+        }
       }
+
+      if (cameraRunIdRef.current !== runId) return;
 
       // 2. Discover available cameras if not already listed
       try {
         const devices = await Html5Qrcode.getCameras();
+        if (cameraRunIdRef.current !== runId) return;
         if (devices && devices.length > 0) {
           setAvailableCameras(devices.map(d => ({ id: d.id, label: d.label || `Camera ${d.id.slice(0, 5)}` })));
         }
@@ -358,61 +416,83 @@ export const AdminScanner: React.FC = () => {
         console.warn('Could not enumerate cameras:', devErr);
       }
 
-      const qrScanner = new Html5Qrcode('qr-reader-container');
+      if (cameraRunIdRef.current !== runId) return;
+
+      const qrScanner = createQrReader('qr-reader-container');
       qrScannerRef.current = qrScanner;
 
-      const activeDeviceId = overrideDeviceId || selectedCameraId;
-      const cameraConfig = activeDeviceId 
-        ? activeDeviceId 
+      const activeDeviceId = overrideDeviceId ?? selectedCameraId;
+      const cameraConfig = activeDeviceId
+        ? activeDeviceId
         : { facingMode: facing };
 
       await qrScanner.start(
         cameraConfig,
         {
-          fps: 10,
-          qrbox: { width: 250, height: 250 },
-          aspectRatio: 1.0,
+          fps: 15,
+          disableFlip: false,
         },
         (decodedText) => {
-          handleProcessScan(decodedText);
+          void processScanRef.current(decodedText);
         },
         () => {
           // scan frame attempt without QR - ignore
         }
       );
 
+      if (cameraRunIdRef.current !== runId) {
+        try {
+          if (qrScanner.isScanning) await qrScanner.stop();
+          qrScanner.clear();
+        } catch {
+          // ignore stale cleanup
+        }
+        return;
+      }
+
       setCameraState('running');
     } catch (err: unknown) {
+      if (cameraRunIdRef.current !== runId) return;
       console.warn('Camera start primary attempt error:', err);
 
-      // Fallback: try user facing or unconstrained camera
+      // Fallback: try unconstrained user-facing camera
       try {
         if (qrScannerRef.current) {
+          const prev = qrScannerRef.current;
+          qrScannerRef.current = null;
           try {
-            if (qrScannerRef.current.isScanning) {
-              await qrScannerRef.current.stop();
-            }
-            qrScannerRef.current.clear();
+            if (prev.isScanning) await prev.stop();
+            prev.clear();
           } catch {
             // ignore
           }
         }
 
-        const qrScanner = new Html5Qrcode('qr-reader-container');
+        const qrScanner = createQrReader('qr-reader-container');
         qrScannerRef.current = qrScanner;
 
         await qrScanner.start(
           { facingMode: 'user' },
           {
-            fps: 10,
-            qrbox: { width: 250, height: 250 },
-            aspectRatio: 1.0,
+            fps: 15,
+            disableFlip: false,
           },
           (decodedText) => {
-            handleProcessScan(decodedText);
+            void processScanRef.current(decodedText);
           },
           () => {}
         );
+
+        if (cameraRunIdRef.current !== runId) {
+          try {
+            if (qrScanner.isScanning) await qrScanner.stop();
+            qrScanner.clear();
+          } catch {
+            // ignore
+          }
+          return;
+        }
+
         setFacingMode('user');
         setCameraState('running');
         return;
@@ -420,6 +500,7 @@ export const AdminScanner: React.FC = () => {
         console.warn('Camera fallback error:', fallbackErr);
       }
 
+      if (cameraRunIdRef.current !== runId) return;
       setCameraState('error');
       const errMessage = err instanceof Error ? err.message : String(err);
       if (errMessage.includes('NotAllowedError') || errMessage.includes('Permission denied')) {
@@ -430,45 +511,134 @@ export const AdminScanner: React.FC = () => {
         setCameraError('Could not start camera stream. Use image upload or manual NetID below.');
       }
     }
-  }, [isAdmin, handleProcessScan, selectedCameraId]);
+  }, [isAdmin, selectedCameraId]);
 
-  // Handle active camera lifecycle
+  // Handle active camera lifecycle cleanly without re-creating stream on event changes
   useEffect(() => {
     if (!isAdmin || !cameraActive) {
-      stopCamera();
+      void stopCamera();
       return;
     }
 
     let isMounted = true;
     const timer = setTimeout(() => {
       if (isMounted) {
-        startCamera(facingMode, selectedCameraId);
+        void startCamera(facingMode, selectedCameraId);
       }
-    }, 350);
+    }, 250);
 
     return () => {
       isMounted = false;
       clearTimeout(timer);
-      stopCamera();
+      void stopCamera();
     };
-  }, [isAdmin, cameraActive, facingMode, selectedCameraId, startCamera, stopCamera]);
+  }, [isAdmin, cameraActive, facingMode, selectedCameraId, cameraRetryTick, startCamera, stopCamera]);
 
   const handleToggleCamera = () => {
-    if (cameraActive) {
-      setCameraActive(false);
-      stopCamera();
-    } else {
-      setCameraActive(true);
-      startCamera(facingMode);
-    }
+    setCameraActive((prev) => !prev);
   };
 
   const handleFlipCamera = () => {
-    const nextMode = facingMode === 'environment' ? 'user' : 'environment';
-    setFacingMode(nextMode);
-    if (cameraActive) {
-      startCamera(nextMode);
+    setSelectedCameraId('');
+    setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'));
+  };
+
+  const decodeQrFromImageFile = async (file: File): Promise<string> => {
+    // 1. Try native BarcodeDetector first if supported by the browser
+    const BarcodeDetectorCtor = (window as unknown as {
+      BarcodeDetector?: new (opts?: { formats?: string[] }) => {
+        detect: (source: ImageBitmapSource) => Promise<Array<{ rawValue?: string }>>;
+      };
+    }).BarcodeDetector;
+
+    if (BarcodeDetectorCtor) {
+      try {
+        const bitmap = await createImageBitmap(file);
+        try {
+          const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
+          const detections = await detector.detect(bitmap);
+          const match = detections.find((d) => d.rawValue);
+          if (match?.rawValue) return match.rawValue;
+        } finally {
+          bitmap.close();
+        }
+      } catch {
+        // Fall through to html5-qrcode decoder
+      }
     }
+
+    // 2. Try html5-qrcode on dedicated hidden container (keeps live camera undisturbed)
+    const fileScanner = createQrReader('qr-file-scanner-hidden');
+    try {
+      return await fileScanner.scanFile(file, false);
+    } catch {
+      // Fall through to normalized canvas retry
+    } finally {
+      try {
+        fileScanner.clear();
+      } catch {
+        // ignore
+      }
+    }
+
+    // 3. Fallback: upscale/normalize screenshot onto high-contrast white-padded canvas & retry
+    const imgUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = imgUrl;
+      });
+
+      const scales = [1, 1.5, 0.5];
+      for (const scale of scales) {
+        const w = Math.max(200, Math.min(1800, Math.round(img.width * scale)));
+        const h = Math.max(200, Math.min(1800, Math.round(img.height * scale)));
+        const pad = 40;
+        const canvas = document.createElement('canvas');
+        canvas.width = w + pad * 2;
+        canvas.height = h + pad * 2;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) continue;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, pad, pad, w, h);
+
+        if (BarcodeDetectorCtor) {
+          try {
+            const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
+            const detections = await detector.detect(canvas);
+            const match = detections.find((d) => d.rawValue);
+            if (match?.rawValue) return match.rawValue;
+          } catch {
+            // continue
+          }
+        }
+
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (blob) {
+          const retryFile = new File([blob], 'qr-retry.png', { type: 'image/png' });
+          const retryScanner = createQrReader('qr-file-scanner-hidden');
+          try {
+            return await retryScanner.scanFile(retryFile, false);
+          } catch {
+            // continue trying next scale
+          } finally {
+            try {
+              retryScanner.clear();
+            } catch {
+              // ignore
+            }
+          }
+        }
+      }
+    } finally {
+      URL.revokeObjectURL(imgUrl);
+    }
+
+    throw new Error('Could not detect a valid QR code in the selected image. Try cropping closer to the QR code or entering the member NetID manually.');
   };
 
   const handleScanImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -477,15 +647,15 @@ export const AdminScanner: React.FC = () => {
 
     try {
       setIsProcessing(true);
-      if (qrScannerRef.current && qrScannerRef.current.isScanning) {
-        await qrScannerRef.current.stop();
-      }
-      const qrScanner = new Html5Qrcode('qr-reader-container');
-      qrScannerRef.current = qrScanner;
-      const decodedText = await qrScanner.scanFile(file, true);
-      handleProcessScan(decodedText);
-    } catch {
-      alert('Could not detect a valid QR code in the selected photo. Please try another image or enter the NetID manually.');
+      const decodedText = await decodeQrFromImageFile(file);
+      await handleProcessScan(decodedText);
+    } catch (err) {
+      playSound(false);
+      setLastScannedResult({
+        status: 'error',
+        message: err instanceof Error ? err.message : 'Could not detect a valid QR code in the selected photo. Please try another image or enter the NetID manually.',
+        timestamp: new Date().toLocaleTimeString(),
+      });
     } finally {
       setIsProcessing(false);
       e.target.value = '';
@@ -495,7 +665,7 @@ export const AdminScanner: React.FC = () => {
   const handleManualSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!manualInput.trim()) return;
-    handleProcessScan(manualInput.trim());
+    void handleProcessScan(manualInput.trim());
     setManualInput('');
   };
 
@@ -506,7 +676,11 @@ export const AdminScanner: React.FC = () => {
       await handleProcessScan(memberToPay.uid);
       setQuickPayMember(null);
     } catch (err) {
-      alert('Failed to update due-paying status: ' + (err instanceof Error ? err.message : String(err)));
+      setLastScannedResult({
+        status: 'error',
+        message: 'Failed to update due-paying status: ' + (err instanceof Error ? err.message : String(err)),
+        timestamp: new Date().toLocaleTimeString(),
+      });
     }
   };
 
@@ -711,9 +885,23 @@ export const AdminScanner: React.FC = () => {
               </div>
             </div>
 
+            {/* Dedicated hidden container for file-based QR scanning */}
+            <div
+              id="qr-file-scanner-hidden"
+              className="fixed -left-[9999px] top-0 w-[480px] h-[480px] pointer-events-none opacity-0"
+              aria-hidden="true"
+            />
+
             {/* Camera Viewport Container */}
             <div className="relative overflow-hidden rounded-2xl bg-gray-950 border-2 border-primary-500/40 min-h-[300px] flex items-center justify-center text-white">
               <div id="qr-reader-container" className="w-full"></div>
+
+              {/* Subtle non-blocking framing guide overlay when live camera is running */}
+              {cameraState === 'running' && (
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center z-[5]">
+                  <div className="w-56 h-56 sm:w-64 sm:h-64 border-2 border-white/40 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.22)]" />
+                </div>
+              )}
 
               {/* Status Overlay Banner */}
               <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-10">
@@ -760,7 +948,7 @@ export const AdminScanner: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setCameraActive(true);
-                        startCamera(facingMode);
+                        setCameraRetryTick((t) => t + 1);
                       }}
                       className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors"
                     >

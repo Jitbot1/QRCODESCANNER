@@ -750,8 +750,8 @@ export const AdminHub: React.FC = () => {
                     <QRCodeSVG
                       value={checkInUrl}
                       size={240}
-                      level="H"
-                      fgColor="#501214"
+                      level="M"
+                      fgColor="#000000"
                       bgColor="#FFFFFF"
                       includeMargin={true}
                     />
@@ -834,8 +834,8 @@ export const AdminHub: React.FC = () => {
                     <QRCodeSVG
                       value={checkInUrl}
                       size={320}
-                      level="H"
-                      fgColor="#501214"
+                      level="M"
+                      fgColor="#000000"
                       bgColor="#FFFFFF"
                       includeMargin={true}
                     />
