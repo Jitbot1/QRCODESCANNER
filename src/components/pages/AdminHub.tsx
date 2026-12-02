@@ -366,7 +366,7 @@ export const AdminHub: React.FC = () => {
           </div>
           <h2 className="text-xl font-black text-[#1A1A1A]">Restricted Access</h2>
           <p className="text-xs text-gray-700">
-            The Admin Hub is reserved for chapter executive administrators (<strong className="text-[#501214]">shpetxst@gmail.com</strong>).
+            The Admin Hub is reserved for chapter executive administrators (<strong className="text-[#501214]">bambubeez@gmail.com</strong>).
           </p>
           <div className="pt-2">
             <Link
@@ -396,7 +396,7 @@ export const AdminHub: React.FC = () => {
                 <span>Executive Command Center</span>
               </span>
               <span className="inline-flex items-center space-x-1 px-2.5 py-1 bg-[#C4A47C] text-[#501214] rounded-lg text-xs font-black">
-                <span>shpetxst@gmail.com</span>
+                <span>bambubeez@gmail.com</span>
               </span>
             </div>
 

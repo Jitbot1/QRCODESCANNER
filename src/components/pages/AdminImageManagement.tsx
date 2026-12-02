@@ -175,7 +175,7 @@ export const AdminImageManagement: React.FC = () => {
         );
       }
 
-      const editorEmail = user?.email || 'shpetxst@gmail.com';
+      const editorEmail = user?.email || 'bambubeez@gmail.com';
 
       if (targetItem.type === 'site') {
         await updateSiteImage(targetItem.id, finalUrl, editorEmail);
@@ -253,7 +253,7 @@ export const AdminImageManagement: React.FC = () => {
           active: true,
           order: announcements.length,
         },
-        user?.email || 'shpetxst@gmail.com'
+        user?.email || 'bambubeez@gmail.com'
       );
 
       // Optimistically add to UI state
@@ -327,7 +327,7 @@ export const AdminImageManagement: React.FC = () => {
         newMentorFile,
         newMentorTitle || 'MentorSHPE Activity',
         newMentorCaption,
-        user?.email || 'shpetxst@gmail.com',
+        user?.email || 'bambubeez@gmail.com',
         (pct) => setUploadProgress(pct)
       );
 
@@ -380,7 +380,7 @@ export const AdminImageManagement: React.FC = () => {
           </div>
           <h2 className="text-xl font-black text-[#1A1A1A]">Verifying Admin Credentials...</h2>
           <p className="text-xs text-gray-700">
-            Checking storage permissions for <strong className="text-[#501214]">shpetxst@gmail.com</strong>.
+            Checking storage permissions for <strong className="text-[#501214]">bambubeez@gmail.com</strong>.
           </p>
         </div>
       </div>
@@ -396,7 +396,7 @@ export const AdminImageManagement: React.FC = () => {
           </div>
           <h2 className="text-xl font-black text-[#1A1A1A]">Administrator Access Required</h2>
           <p className="text-xs text-gray-700">
-            Image management across the website is strictly authorized for <strong className="text-[#501214]">shpetxst@gmail.com</strong>.
+            Image management across the website is strictly authorized for <strong className="text-[#501214]">bambubeez@gmail.com</strong>.
           </p>
           <div className="pt-2">
             <Link
@@ -420,7 +420,7 @@ export const AdminImageManagement: React.FC = () => {
           <div className="space-y-1.5">
             <div className="inline-flex items-center space-x-1.5 px-3 py-1 bg-[#501214] text-white rounded-lg text-xs font-black shadow-xs">
               <Shield className="w-3.5 h-3.5 text-amber-300" />
-              <span>Admin Authority: shpetxst@gmail.com</span>
+              <span>Admin Authority: bambubeez@gmail.com</span>
             </div>
             <h1 className="text-2xl md:text-3xl font-black text-[#1A1A1A] tracking-tight">
               Site Image Management & Firebase Storage

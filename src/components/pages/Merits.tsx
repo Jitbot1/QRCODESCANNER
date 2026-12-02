@@ -314,7 +314,7 @@ export const Merits: React.FC = () => {
     setIsSavingSpotlights(true);
     setSpotlightFeedback(null);
     try {
-      await saveSpotlightsConfig(editableSpotlights, user.email || 'shpetxst@gmail.com');
+      await saveSpotlightsConfig(editableSpotlights, user.email || 'bambubeez@gmail.com');
       setSpotlightsConfig(editableSpotlights);
       setSpotlightFeedback({
         type: 'success',
@@ -329,7 +329,7 @@ export const Merits: React.FC = () => {
       const errorObj = err as { message?: string };
       setSpotlightFeedback({
         type: 'error',
-        message: errorObj.message || 'Failed to save spotlights. Ensure you are signed in as shpetxst@gmail.com.',
+        message: errorObj.message || 'Failed to save spotlights. Ensure you are signed in as bambubeez@gmail.com.',
       });
     } finally {
       setIsSavingSpotlights(false);
@@ -384,7 +384,7 @@ export const Merits: React.FC = () => {
     setIsSavingConfig(true);
     setAdminFeedback(null);
     try {
-      await saveMeritConfig(editableCategories, user.email || 'shpetxst@gmail.com');
+      await saveMeritConfig(editableCategories, user.email || 'bambubeez@gmail.com');
       setAdminFeedback({
         type: 'success',
         message: 'Category point values saved! All Merit Board point schedules and Scanner options are updated.',
@@ -394,7 +394,7 @@ export const Merits: React.FC = () => {
       const errorObj = err as { message?: string };
       setAdminFeedback({
         type: 'error',
-        message: errorObj.message || 'Failed to save configuration. Please ensure you are logged in as shpetxst@gmail.com.',
+        message: errorObj.message || 'Failed to save configuration. Please ensure you are logged in as bambubeez@gmail.com.',
       });
     } finally {
       setIsSavingConfig(false);
@@ -771,7 +771,7 @@ export const Merits: React.FC = () => {
         </div>
 
         {/* ========================================================================= */}
-        {/* ADMIN SPOTLIGHT CUSTOMIZATION MODAL (shpetxst@gmail.com only) */}
+        {/* ADMIN SPOTLIGHT CUSTOMIZATION MODAL (bambubeez@gmail.com only) */}
         {/* ========================================================================= */}
         {isAdmin && isSpotlightModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
@@ -788,7 +788,7 @@ export const Merits: React.FC = () => {
                       Customize Monthly Spotlights
                     </h3>
                     <p className="text-xs text-gray-200 font-bold">
-                      Admin: shpetxst@gmail.com &bull; Real-time public updates
+                      Admin: bambubeez@gmail.com &bull; Real-time public updates
                     </p>
                   </div>
                 </div>
@@ -1238,7 +1238,7 @@ export const Merits: React.FC = () => {
         )}
 
         {/* ========================================================================= */}
-        {/* ADMIN CATEGORY CONTROLS PANEL (shpetxst@gmail.com only) */}
+        {/* ADMIN CATEGORY CONTROLS PANEL (bambubeez@gmail.com only) */}
         {/* ========================================================================= */}
         {isAdmin && isAdminPanelOpen && (
           <div className="bg-white rounded-3xl shadow-md border-2 border-[#501214] p-6 md:p-8 space-y-6 animate-fade-in">
@@ -1253,7 +1253,7 @@ export const Merits: React.FC = () => {
                       Merit Board Point Schedule Controls
                     </h2>
                     <span className="text-[10px] font-mono font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full border border-amber-300">
-                      shpetxst@gmail.com
+                      bambubeez@gmail.com
                     </span>
                   </div>
                   <p className="text-xs text-gray-600 font-medium">

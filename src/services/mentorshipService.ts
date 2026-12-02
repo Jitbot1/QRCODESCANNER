@@ -73,7 +73,7 @@ export const INITIAL_MENTOR_PHOTOS: MentorShpePhoto[] = [
     caption: 'Mentors coaching Bobcat engineers on career fair networking and technical interviews.',
     imageUrl: '/assets/images/SHPENATIONALCONV.jpg',
     uploadedAt: '2026-10-14T12:00:00.000Z',
-    uploadedBy: 'shpetxst@gmail.com',
+    uploadedBy: 'bambubeez@gmail.com',
     order: 1,
   },
   {
@@ -82,7 +82,7 @@ export const INITIAL_MENTOR_PHOTOS: MentorShpePhoto[] = [
     caption: 'Industry engineering alumni guiding students through consulting, tech roadmaps, and internship applications.',
     imageUrl: '/assets/images/SHPEACCENTURE.jpg',
     uploadedAt: '2026-10-14T13:00:00.000Z',
-    uploadedBy: 'shpetxst@gmail.com',
+    uploadedBy: 'bambubeez@gmail.com',
     order: 2,
   },
   {
@@ -91,7 +91,7 @@ export const INITIAL_MENTOR_PHOTOS: MentorShpePhoto[] = [
     caption: 'Upperclassmen peer tutoring and calculus study sessions in Ingram Hall.',
     imageUrl: '/assets/images/SHPEtinas_events/IMG_2971.jpg',
     uploadedAt: '2026-10-14T14:00:00.000Z',
-    uploadedBy: 'shpetxst@gmail.com',
+    uploadedBy: 'bambubeez@gmail.com',
     order: 3,
   },
   {
@@ -100,7 +100,7 @@ export const INITIAL_MENTOR_PHOTOS: MentorShpePhoto[] = [
     caption: 'Celebrating Bobcat heritage and building supportive lifelong bonds through our Dia de los Muertos ofrenda.',
     imageUrl: '/assets/images/SHPEOFRENDA.jpg',
     uploadedAt: '2026-10-14T15:00:00.000Z',
-    uploadedBy: 'shpetxst@gmail.com',
+    uploadedBy: 'bambubeez@gmail.com',
     order: 4,
   },
   {
@@ -109,7 +109,7 @@ export const INITIAL_MENTOR_PHOTOS: MentorShpePhoto[] = [
     caption: 'Mentor and mentee breakout session preparing elevator pitches for upcoming tech conferences.',
     imageUrl: '/assets/images/SHPEtinas_events/IMG_7301.JPG',
     uploadedAt: '2026-10-14T16:00:00.000Z',
-    uploadedBy: 'shpetxst@gmail.com',
+    uploadedBy: 'bambubeez@gmail.com',
     order: 5,
   },
   {
@@ -118,7 +118,7 @@ export const INITIAL_MENTOR_PHOTOS: MentorShpePhoto[] = [
     caption: 'Pairing reveals and welcoming new freshmen to the Bobcat SHPE familia.',
     imageUrl: '/assets/images/Merits_page/IMG_2966.jpg',
     uploadedAt: '2026-10-14T17:00:00.000Z',
-    uploadedBy: 'shpetxst@gmail.com',
+    uploadedBy: 'bambubeez@gmail.com',
     order: 6,
   },
 ];
@@ -165,11 +165,11 @@ export function subscribeMentorProgramContent(
 
 /**
  * Updates MentorSHPE program content & guidelines in Firestore.
- * Strictly restricted to admin (shpetxst@gmail.com).
+ * Strictly restricted to admin (bambubeez@gmail.com).
  */
 export async function updateMentorProgramContent(
   updates: Partial<MentorProgramContent>,
-  adminEmail = 'shpetxst@gmail.com'
+  adminEmail = 'bambubeez@gmail.com'
 ): Promise<void> {
   const docRef = doc(db, 'mentorProgram', 'config');
   try {
@@ -360,7 +360,7 @@ export async function uploadMentorGalleryPhoto(
     imageUrl,
     storagePath,
     uploadedAt: new Date().toISOString(),
-    uploadedBy: adminEmail || 'shpetxst@gmail.com',
+    uploadedBy: adminEmail || 'bambubeez@gmail.com',
   };
 
   try {

@@ -309,7 +309,7 @@ export const CommitteesPage: React.FC = () => {
         contactEmail: editFormData.contactEmail,
         photos: editFormData.photos,
         updatedAt: serverTimestamp(),
-        updatedBy: user?.email || 'shpetxst@gmail.com',
+        updatedBy: user?.email || 'bambubeez@gmail.com',
       };
 
       await setDoc(docRef, payload, { merge: true });

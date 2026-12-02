@@ -122,10 +122,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       try {
         const userDocRef = doc(db, 'users', activeUser.uid);
-        const userDocSnap = await getDoc(userDocRef);
+        let userDocSnap;
+        try {
+          userDocSnap = await getDoc(userDocRef);
+        } catch (getErr) {
+          handleFirestoreError(getErr, OperationType.GET, `users/${activeUser.uid}`);
+        }
 
         const emailLower = (activeUser.email || '').toLowerCase();
-        const isBootstrapAdmin = emailLower === 'shpetxst@gmail.com';
+        const isBootstrapAdmin = emailLower === 'bambubeez@gmail.com';
 
         if (!userDocSnap.exists()) {
           const isTxStateDirect = emailLower.endsWith('@txstate.edu');
@@ -167,17 +172,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else {
           const existingData = userDocSnap.data() as UserProfile;
 
-          if (isBootstrapAdmin && (existingData.role !== 'officer' || !existingData.isNetIDVerified)) {
-            await updateDoc(userDocRef, {
-              role: 'officer',
-              isPaidMember: true,
-              isNetIDVerified: true,
-              txstateVerified: true,
-              updatedAt: serverTimestamp()
-            });
-            existingData.role = 'officer';
-            existingData.isPaidMember = true;
-            existingData.isNetIDVerified = true;
+          if (isBootstrapAdmin && (existingData.role !== 'officer' || !existingData.isNetIDVerified || !existingData.isPaidMember || !existingData.isDuePaying)) {
+            try {
+              await updateDoc(userDocRef, {
+                role: 'officer',
+                isPaidMember: true,
+                isDuePaying: true,
+                isNetIDVerified: true,
+                txstateVerified: true,
+                updatedAt: serverTimestamp()
+              });
+              existingData.role = 'officer';
+              existingData.isPaidMember = true;
+              existingData.isDuePaying = true;
+              existingData.isNetIDVerified = true;
+              existingData.txstateVerified = true;
+            } catch (updateErr) {
+              handleFirestoreError(updateErr, OperationType.UPDATE, `users/${activeUser.uid}`);
+            }
           }
 
           if (existingData.showOnLeaderboard === undefined) {
@@ -306,7 +318,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role: isPaid ? 'member' : 'non_member',
         membershipYear,
         membershipVerifiedAt: serverTimestamp(),
-        membershipVerifiedBy: user?.email || 'shpetxst@gmail.com',
+        membershipVerifiedBy: user?.email || 'bambubeez@gmail.com',
         updatedAt: serverTimestamp(),
       });
       if (user?.uid === targetUid) {
@@ -330,7 +342,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isPaidMember: isDuePaying,
         role: isDuePaying ? 'member' : 'non_member',
         membershipVerifiedAt: isDuePaying ? new Date().toISOString() : null,
-        membershipVerifiedBy: user?.email || 'shpetxst@gmail.com',
+        membershipVerifiedBy: user?.email || 'bambubeez@gmail.com',
         updatedAt: serverTimestamp(),
       });
       if (user?.uid === targetUid) {
@@ -372,7 +384,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       eventName,
       pointsAwarded: points,
       timestamp: new Date().toISOString(),
-      scannedBy: user?.email || 'shpetxst@gmail.com',
+      scannedBy: user?.email || 'bambubeez@gmail.com',
     };
 
     const existingHistory = Array.isArray(memberData.attendanceHistory) ? memberData.attendanceHistory : [];
@@ -407,7 +419,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const adminUpdateUserPoints = async (targetUid: string, newPoints: number) => {
     if (!isAdmin) {
-      throw new Error("Only administrators (shpetxst@gmail.com) can modify member points.");
+      throw new Error("Only administrators (bambubeez@gmail.com) can modify member points.");
     }
     const cleanPoints = Math.max(0, Number(newPoints) || 0);
     const targetRef = doc(db, "users", targetUid);
@@ -430,7 +442,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const adminVerifyNetId = async (targetUid: string, isVerified = true) => {
     if (!isAdmin) {
-      throw new Error("Only administrators (shpetxst@gmail.com) can manually verify NetID.");
+      throw new Error("Only administrators (bambubeez@gmail.com) can manually verify NetID.");
     }
     const targetRef = doc(db, "users", targetUid);
     try {
@@ -587,7 +599,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const isAdmin = useMemo(() => {
-    return user ? user.email?.toLowerCase() === 'shpetxst@gmail.com' : false;
+    return user ? user.email?.toLowerCase() === 'bambubeez@gmail.com' : false;
   }, [user]);
 
   const isOfficer = useMemo(() => {

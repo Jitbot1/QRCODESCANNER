@@ -166,7 +166,7 @@ const Carousel: React.FC<CarouselProps> = ({
           alt: `${formTitle.trim()} logo`,
           order: editingSponsor?.order ?? sponsorsList.length,
         },
-        user?.email || 'shpetxst@gmail.com'
+        user?.email || 'bambubeez@gmail.com'
       );
 
       setFormSuccess('Sponsor saved successfully!');

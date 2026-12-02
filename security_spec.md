@@ -3,7 +3,7 @@
 ## 1. Data Invariants
 - A user document must have a matching authentication UID (`request.auth.uid == userId`).
 - Role assignment is strictly bounded to `["officer", "member", "non_member"]`. Non-privileged users cannot self-escalate to `officer`.
-- The initial admin/officer email (`shpetxst@gmail.com`) is bootstrapped with officer privileges.
+- The initial admin/officer email (`bambubeez@gmail.com`) is bootstrapped with officer privileges.
 - Committees are publicly viewable, but modification is strictly restricted to officers.
 - Slideshows can only be created, edited, and deleted by officers.
 - Event photos under a slideshow can ONLY be created by the officer who created the slideshow or the specifically designated uploader account specified on the slideshow document (`slideshow.designatedUploaderEmail`).

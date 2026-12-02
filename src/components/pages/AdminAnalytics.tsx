@@ -341,7 +341,7 @@ export const AdminAnalytics: React.FC = () => {
         eventName: manualEvent.trim(),
         nominalPoints: Number(manualPoints) || 10,
         isActiveMember: manualIsActive,
-        scannedBy: user?.email || 'shpetxst@gmail.com',
+        scannedBy: user?.email || 'bambubeez@gmail.com',
       });
 
       // Immediate UI update
@@ -387,7 +387,7 @@ export const AdminAnalytics: React.FC = () => {
           </div>
           <h2 className="text-xl font-black text-[#1A1A1A]">Administrator Access Required</h2>
           <p className="text-xs text-gray-700">
-            Attendance logs, timestamps, and demographic conversion metrics are restricted to executive chapter administrators (<strong className="text-[#501214]">shpetxst@gmail.com</strong>).
+            Attendance logs, timestamps, and demographic conversion metrics are restricted to executive chapter administrators (<strong className="text-[#501214]">bambubeez@gmail.com</strong>).
           </p>
           <div className="pt-2">
             <Link
@@ -412,7 +412,7 @@ export const AdminAnalytics: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-[#501214] text-white rounded-lg text-xs font-black shadow-xs">
                 <Shield className="w-3.5 h-3.5 text-amber-300" />
-                <span>Admin Authority: shpetxst@gmail.com</span>
+                <span>Admin Authority: bambubeez@gmail.com</span>
               </span>
               <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-[#1A1A1A] text-white rounded-lg text-xs font-black shadow-xs">
                 <Database className="w-3.5 h-3.5 text-emerald-400" />

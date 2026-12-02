@@ -37,8 +37,8 @@ export const FALLBACK_SLIDESHOW: Slideshow = {
   description: 'Moments from our general meetings, Texas State engineering events, Lonestar competitions, and national conferences.',
   committee: 'Executive Board',
   createdById: 'system',
-  createdByEmail: 'shpetxst@gmail.com',
-  designatedUploaderEmail: 'shpetxst@gmail.com',
+  createdByEmail: 'bambubeez@gmail.com',
+  designatedUploaderEmail: 'bambubeez@gmail.com',
 };
 
 export const FALLBACK_PHOTOS: SlideshowPhoto[] = [
@@ -48,7 +48,7 @@ export const FALLBACK_PHOTOS: SlideshowPhoto[] = [
     imageUrl: '/assets/images/SHPENATIONALCONV.jpg',
     caption: 'SHPE Texas State members at the National Convention in California!',
     uploadedById: 'system',
-    uploadedByEmail: 'shpetxst@gmail.com',
+    uploadedByEmail: 'bambubeez@gmail.com',
   },
   {
     id: 'photo_default_2',
@@ -56,7 +56,7 @@ export const FALLBACK_PHOTOS: SlideshowPhoto[] = [
     imageUrl: '/assets/images/SHPEACCENTURE.jpg',
     caption: 'Tech Talk & networking dinner with Accenture consultants in Austin.',
     uploadedById: 'system',
-    uploadedByEmail: 'shpetxst@gmail.com',
+    uploadedByEmail: 'bambubeez@gmail.com',
   },
   {
     id: 'photo_default_3',
@@ -64,7 +64,7 @@ export const FALLBACK_PHOTOS: SlideshowPhoto[] = [
     imageUrl: '/assets/images/Athletics_gallery/IMG_7292.jpg',
     caption: 'Intramural Soccer champions representing our Bobcat familia!',
     uploadedById: 'system',
-    uploadedByEmail: 'shpetxst@gmail.com',
+    uploadedByEmail: 'bambubeez@gmail.com',
   },
   {
     id: 'photo_default_4',
@@ -72,7 +72,7 @@ export const FALLBACK_PHOTOS: SlideshowPhoto[] = [
     imageUrl: '/assets/images/SHPEtinas_events/IMG_7301.JPG',
     caption: 'SHPEtinas conference mentorship circle discussing career milestones.',
     uploadedById: 'system',
-    uploadedByEmail: 'shpetxst@gmail.com',
+    uploadedByEmail: 'bambubeez@gmail.com',
   },
 ];
 
@@ -274,8 +274,8 @@ export async function seedDefaultSlideshow() {
       description: 'Moments from our general meetings, Texas State engineering events, Lonestar competitions, and national conferences.',
       committee: 'Executive Board',
       createdById: 'system',
-      createdByEmail: 'shpetxst@gmail.com',
-      designatedUploaderEmail: 'shpetxst@gmail.com',
+      createdByEmail: 'bambubeez@gmail.com',
+      designatedUploaderEmail: 'bambubeez@gmail.com',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -287,7 +287,7 @@ export async function seedDefaultSlideshow() {
         imageUrl: '/assets/images/SHPENATIONALCONV.jpg',
         caption: 'SHPE Texas State members at the National Convention in California!',
         uploadedById: 'system',
-        uploadedByEmail: 'shpetxst@gmail.com',
+        uploadedByEmail: 'bambubeez@gmail.com',
       },
       {
         id: 'photo_default_2',
@@ -295,7 +295,7 @@ export async function seedDefaultSlideshow() {
         imageUrl: '/assets/images/SHPEACCENTURE.jpg',
         caption: 'Tech Talk & networking dinner with Accenture consultants in Austin.',
         uploadedById: 'system',
-        uploadedByEmail: 'shpetxst@gmail.com',
+        uploadedByEmail: 'bambubeez@gmail.com',
       },
       {
         id: 'photo_default_3',
@@ -303,7 +303,7 @@ export async function seedDefaultSlideshow() {
         imageUrl: '/assets/images/Athletics_gallery/IMG_7292.jpg',
         caption: 'Intramural Soccer champions representing our Bobcat familia!',
         uploadedById: 'system',
-        uploadedByEmail: 'shpetxst@gmail.com',
+        uploadedByEmail: 'bambubeez@gmail.com',
       },
       {
         id: 'photo_default_4',
@@ -311,7 +311,7 @@ export async function seedDefaultSlideshow() {
         imageUrl: '/assets/images/SHPEtinas_events/IMG_7301.JPG',
         caption: 'SHPEtinas conference mentorship circle discussing career milestones.',
         uploadedById: 'system',
-        uploadedByEmail: 'shpetxst@gmail.com',
+        uploadedByEmail: 'bambubeez@gmail.com',
       },
     ];
 

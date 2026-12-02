@@ -231,7 +231,7 @@ export const MentorSHPE: React.FC = () => {
         mentorApplyLink: editMentorApplyLink.trim(),
         menteeApplyLink: editMenteeApplyLink.trim(),
         contactEmail: editContactEmail.trim() || 'shpetxst@gmail.com',
-      }, user?.email || 'shpetxst@gmail.com');
+      }, user?.email || 'bambubeez@gmail.com');
 
       setContentSaveMessage('MentorSHPE program details successfully saved to Firestore!');
       setTimeout(() => {
@@ -283,7 +283,7 @@ export const MentorSHPE: React.FC = () => {
         uploadFile,
         uploadTitle || 'MentorSHPE Activity',
         uploadCaption,
-        user?.email || 'shpetxst@gmail.com',
+        user?.email || 'bambubeez@gmail.com',
         (pct) => setUploadPhotoProgress(pct)
       );
 
@@ -436,7 +436,7 @@ export const MentorSHPE: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-50 pt-24 pb-20 animate-fade-in">
       
-      {/* ADMIN CONTROL BAR (Visible exclusively to shpetxst@gmail.com) */}
+      {/* ADMIN CONTROL BAR (Visible exclusively to bambubeez@gmail.com) */}
       {isAdmin && (
         <div className="bg-emerald-900 text-white px-4 py-3 sticky top-16 z-30 shadow-md border-b border-emerald-700/60">
           <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
@@ -1084,7 +1084,7 @@ export const MentorSHPE: React.FC = () => {
         </div>
 
         {/* ========================================================================= */}
-        {/* ADMIN APPLICANT ROSTER (Exclusively for shpetxst@gmail.com) */}
+        {/* ADMIN APPLICANT ROSTER (Exclusively for bambubeez@gmail.com) */}
         {/* ========================================================================= */}
         {isAdmin && (
           <div className="bg-white rounded-3xl p-6 md:p-8 border-2 border-emerald-400 shadow-md space-y-4">
@@ -1096,7 +1096,7 @@ export const MentorSHPE: React.FC = () => {
                     Admin Roster: MentorSHPE Applicants ({applications.length})
                   </h3>
                   <p className="text-xs text-gray-500">
-                    Authorized exclusively for <strong className="font-mono text-emerald-800">shpetxst@gmail.com</strong>
+                    Authorized exclusively for <strong className="font-mono text-emerald-800">bambubeez@gmail.com</strong>
                   </p>
                 </div>
               </div>

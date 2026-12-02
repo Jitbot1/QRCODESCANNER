@@ -33,7 +33,7 @@ export const DEFAULT_WEEKLY_ANNOUNCEMENTS: WeeklyAnnouncement[] = [
     description: 'Join us Wednesdays at 6:30 PM in Ingram Hall 4101 for industry keynote speakers and dinner!',
     active: true,
     order: 0,
-    uploadedBy: 'shpetxst@gmail.com',
+    uploadedBy: 'bambubeez@gmail.com',
   },
   {
     id: 'announcement_2_convention',
@@ -43,7 +43,7 @@ export const DEFAULT_WEEKLY_ANNOUNCEMENTS: WeeklyAnnouncement[] = [
     description: 'Travel scholarship recipients and attendees: Mandatory travel logistics and corporate career fair strategy meeting.',
     active: true,
     order: 1,
-    uploadedBy: 'shpetxst@gmail.com',
+    uploadedBy: 'bambubeez@gmail.com',
   },
   {
     id: 'announcement_3_accenture',
@@ -53,7 +53,7 @@ export const DEFAULT_WEEKLY_ANNOUNCEMENTS: WeeklyAnnouncement[] = [
     description: 'Consultant panel and technical resume review workshop with Accenture corporate partners.',
     active: true,
     order: 2,
-    uploadedBy: 'shpetxst@gmail.com',
+    uploadedBy: 'bambubeez@gmail.com',
   },
   {
     id: 'announcement_4_athletics',
@@ -63,7 +63,7 @@ export const DEFAULT_WEEKLY_ANNOUNCEMENTS: WeeklyAnnouncement[] = [
     description: 'Come cheer on SHPE FC or join the pickup soccer match this Friday at 4:00 PM at the Student Rec Center.',
     active: true,
     order: 3,
-    uploadedBy: 'shpetxst@gmail.com',
+    uploadedBy: 'bambubeez@gmail.com',
   },
   {
     id: 'announcement_5_shpetinas',
@@ -73,7 +73,7 @@ export const DEFAULT_WEEKLY_ANNOUNCEMENTS: WeeklyAnnouncement[] = [
     description: 'Empowering Hispanic women in STEM with executive leadership panels, career guidance, and wellness.',
     active: true,
     order: 4,
-    uploadedBy: 'shpetxst@gmail.com',
+    uploadedBy: 'bambubeez@gmail.com',
   },
 ];
 

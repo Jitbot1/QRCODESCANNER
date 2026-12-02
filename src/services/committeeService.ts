@@ -43,7 +43,7 @@ export const INITIAL_COMMITTEES: Omit<Committee, 'updatedAt' | 'updatedBy'>[] = 
     leadOfficer: 'Joaquín Valeriano & Kiana Monsivais',
     leadOfficerRole: 'Co-Directors of Athletics',
     contactEmail: 'shpetxst@gmail.com',
-    officerEmails: ['shpetxst@gmail.com'],
+    officerEmails: ['bambubeez@gmail.com'],
   },
   {
     id: 'events',
@@ -53,7 +53,7 @@ export const INITIAL_COMMITTEES: Omit<Committee, 'updatedAt' | 'updatedBy'>[] = 
     leadOfficer: 'Diego Perez & Sebastian Hernandez',
     leadOfficerRole: 'Co-Directors of Events & Logistics',
     contactEmail: 'shpetxst@gmail.com',
-    officerEmails: ['shpetxst@gmail.com'],
+    officerEmails: ['bambubeez@gmail.com'],
   },
   {
     id: 'fundraising',
@@ -63,7 +63,7 @@ export const INITIAL_COMMITTEES: Omit<Committee, 'updatedAt' | 'updatedBy'>[] = 
     leadOfficer: 'Cristian Vizcaya & Eladio Gonzalez',
     leadOfficerRole: 'Co-Directors of Fundraising',
     contactEmail: 'shpetxst@gmail.com',
-    officerEmails: ['shpetxst@gmail.com'],
+    officerEmails: ['bambubeez@gmail.com'],
   },
   {
     id: 'media',
@@ -73,7 +73,7 @@ export const INITIAL_COMMITTEES: Omit<Committee, 'updatedAt' | 'updatedBy'>[] = 
     leadOfficer: 'James Tanner & Vicente Chavez',
     leadOfficerRole: 'Co-Directors of Media',
     contactEmail: 'shpetxst@gmail.com',
-    officerEmails: ['shpetxst@gmail.com'],
+    officerEmails: ['bambubeez@gmail.com'],
   },
   {
     id: 'shpetinas',
@@ -83,7 +83,7 @@ export const INITIAL_COMMITTEES: Omit<Committee, 'updatedAt' | 'updatedBy'>[] = 
     leadOfficer: 'Alexsandra Luna Gonzalez',
     leadOfficerRole: 'Director of SHPEtinas',
     contactEmail: 'shpetxst@gmail.com',
-    officerEmails: ['shpetxst@gmail.com'],
+    officerEmails: ['bambubeez@gmail.com'],
   },
   {
     id: 'technology',
@@ -93,7 +93,7 @@ export const INITIAL_COMMITTEES: Omit<Committee, 'updatedAt' | 'updatedBy'>[] = 
     leadOfficer: 'Adrian Hackett',
     leadOfficerRole: 'Director of Technology',
     contactEmail: 'shpetxst@gmail.com',
-    officerEmails: ['shpetxst@gmail.com'],
+    officerEmails: ['bambubeez@gmail.com'],
   },
 ];
 

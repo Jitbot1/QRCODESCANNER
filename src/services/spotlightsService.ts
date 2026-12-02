@@ -67,7 +67,7 @@ export async function getSpotlightsConfig(): Promise<SpotlightsConfig> {
 }
 
 /**
- * Save customized spotlights config to Firestore (restricted to shpetxst@gmail.com)
+ * Save customized spotlights config to Firestore (restricted to bambubeez@gmail.com)
  */
 export async function saveSpotlightsConfig(
   config: SpotlightsConfig,

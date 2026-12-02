@@ -178,7 +178,7 @@ export const AdminScanner: React.FC = () => {
       // CONDITION: Only verified, active members earn and accrue attendance points in Firestore upon scanning/signing in.
       // Non-members can sign in for attendance records, but receive 0 points.
       const isActiveMember = resolvedMember 
-        ? (resolvedMember.isDuePaying === true || resolvedMember.isPaidMember === true || resolvedMember.role === 'officer' || (resolvedMember.email?.toLowerCase() === 'shpetxst@gmail.com'))
+        ? (resolvedMember.isDuePaying === true || resolvedMember.isPaidMember === true || resolvedMember.role === 'officer' || (resolvedMember.email?.toLowerCase() === 'bambubeez@gmail.com'))
         : false;
 
       const memberName = resolvedMember?.fullName || resolvedMember?.displayName || (targetNetId ? `Student ${targetNetId}` : 'Attendee');
@@ -190,7 +190,7 @@ export const AdminScanner: React.FC = () => {
           resolvedMember?.txstateVerified ||
           resolvedMember?.isVerified ||
           resolvedMember?.role === 'officer' ||
-          resolvedMember?.email?.toLowerCase() === 'shpetxst@gmail.com'
+          resolvedMember?.email?.toLowerCase() === 'bambubeez@gmail.com'
       );
 
       // Execute Verilog FPGA Access-Control FSM over UART before recording admission
@@ -250,7 +250,7 @@ export const AdminScanner: React.FC = () => {
         eventName: activeEvent,
         nominalPoints: pointValue,
         isActiveMember: creditMember,
-        scannedBy: user?.email || 'shpetxst@gmail.com',
+        scannedBy: user?.email || 'bambubeez@gmail.com',
       });
 
       const modeLabel =
@@ -510,7 +510,7 @@ export const AdminScanner: React.FC = () => {
     }
   };
 
-  // Guard: Strictly accessible by admin account shpetxst@gmail.com
+  // Guard: Strictly accessible by admin account bambubeez@gmail.com
   if (!user || !isAdmin) {
     return (
       <div className="min-h-screen bg-gray-50 pt-32 pb-20 px-4">
@@ -520,7 +520,7 @@ export const AdminScanner: React.FC = () => {
           </div>
           <h2 className="text-2xl font-bold text-gray-900">Restricted Admin Access</h2>
           <p className="text-sm text-gray-600 leading-relaxed">
-            The Event Attendance Scanner is reserved strictly for the Chapter Administrator account (<strong>shpetxst@gmail.com</strong>).
+            The Event Attendance Scanner is reserved strictly for the Chapter Administrator account (<strong>bambubeez@gmail.com</strong>).
           </p>
           <Link
             to="/profile"

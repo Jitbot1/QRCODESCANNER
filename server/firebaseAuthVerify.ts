@@ -141,5 +141,5 @@ export async function verifyFirebaseIdToken(
 
 export function isChapterAdminEmail(email: string | undefined | null): boolean {
   if (!email) return false;
-  return email.trim().toLowerCase() === 'shpetxst@gmail.com';
+  return email.trim().toLowerCase() === 'bambubeez@gmail.com';
 }

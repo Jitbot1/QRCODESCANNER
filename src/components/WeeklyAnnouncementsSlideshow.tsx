@@ -158,7 +158,7 @@ export const WeeklyAnnouncementsSlideshow: React.FC = () => {
           active: true,
           order: announcements.length,
         },
-        user?.email || 'shpetxst@gmail.com'
+        user?.email || 'bambubeez@gmail.com'
       );
 
       // Optimistically update local announcements array so admin sees it instantly

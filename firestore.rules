@@ -27,22 +27,25 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isOfficer() {
-      return isSignedIn() && (
-        (request.auth.token.email != null && request.auth.token.email.lower() == "shpetxst@gmail.com") ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "officer")
-      );
+    function isAdmin() {
+      return isSignedIn() &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == "bambubeez@gmail.com";
     }
 
-    function isAdmin() {
-      return isSignedIn() && request.auth.token.email != null && request.auth.token.email.lower() == "shpetxst@gmail.com";
+    function isOfficer() {
+      return isSignedIn() && (
+        isAdmin() ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == "officer")
+      );
     }
 
     function isTxStateEmail(email) {
       return email is string && (
         email.lower().matches('^[a-zA-Z0-9._%+-]+@txstate\\.edu$') ||
-        email.lower() == "shpetxst@gmail.com"
+        email.lower() == "bambubeez@gmail.com"
       );
     }
 
@@ -92,16 +95,16 @@ service cloud.firestore {
       allow read: if isSignedIn() && isAdmin();
     }
 
-    // Officers Roster Collection (managed strictly by admin shpetxst@gmail.com)
+    // Officers Roster Collection (managed strictly by admin bambubeez@gmail.com)
     match /officers/{officerId} {
       allow read: if true;
-      allow create, update, delete: if (isAdmin() || (request.auth.token.email != null && request.auth.token.email.lower() == "shpetxst@gmail.com")) && isValidId(officerId);
+      allow create, update, delete: if isAdmin() && isValidId(officerId);
     }
 
-    // Sponsors Collection (managed strictly by admin shpetxst@gmail.com)
+    // Sponsors Collection (managed strictly by admin bambubeez@gmail.com)
     match /sponsors/{sponsorId} {
       allow read: if true;
-      allow create, update, delete: if (isAdmin() || (request.auth.token.email != null && request.auth.token.email.lower() == "shpetxst@gmail.com")) && isValidId(sponsorId);
+      allow create, update, delete: if isAdmin() && isValidId(sponsorId);
     }
 
     // Committees Collection
@@ -118,7 +121,7 @@ service cloud.firestore {
     // Settings Collection (Google Slides events presentation strictly managed by admin)
     match /settings/{settingId} {
       allow read: if true;
-      allow write: if (isAdmin() || (request.auth.token.email != null && request.auth.token.email.lower() == "shpetxst@gmail.com")) && isValidId(settingId);
+      allow write: if isAdmin() && isValidId(settingId);
     }
 
     // Slideshows Collection
@@ -144,7 +147,8 @@ service cloud.firestore {
           incoming().imageUrl is string && incoming().imageUrl.size() <= 800000 &&
           (
             isOfficer() ||
-            (request.auth.token.email != null &&
+            ('email' in request.auth.token &&
+             request.auth.token.email is string &&
              request.auth.token.email.lower() == get(/databases/$(database)/documents/slideshows/$(slideshowId)).data.designatedUploaderEmail.lower()) ||
             request.auth.uid == get(/databases/$(database)/documents/slideshows/$(slideshowId)).data.createdById
           );
@@ -158,45 +162,33 @@ service cloud.firestore {
     // Events Collection (Active meeting and attendance code management)
     match /events/{eventId} {
       allow read: if isSignedIn();
-      allow create, update, delete: if isSignedIn() && (
-        isAdmin() || 
-        isOfficer() || 
-        (request.auth.token.email != null && request.auth.token.email.lower() == "shpetxst@gmail.com")
-      ) && isValidId(eventId);
+      allow create, update, delete: if isSignedIn() && (isAdmin() || isOfficer()) && isValidId(eventId);
     }
 
     // Attendance History & Event Logs (Real check-in records and points tracking)
     match /attendanceHistory/{historyId} {
       allow read: if isAdmin() || isOfficer() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isSignedIn() && (isAdmin() || isOfficer()) && isValidId(historyId);
-      allow update, delete: if isSignedIn() && (
-        isAdmin() || 
-        isOfficer() || 
-        (request.auth.token.email != null && request.auth.token.email.lower() == "shpetxst@gmail.com")
-      ) && isValidId(historyId);
+      allow update, delete: if isSignedIn() && (isAdmin() || isOfficer()) && isValidId(historyId);
     }
 
     // Attendance Logs (Time logs & participation records for QR scanning and event tracking)
     match /attendanceLogs/{logId} {
       allow read: if isAdmin() || isOfficer() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isSignedIn() && (isAdmin() || isOfficer()) && isValidId(logId);
-      allow update, delete: if isSignedIn() && (
-        isAdmin() || 
-        isOfficer() || 
-        (request.auth.token.email != null && request.auth.token.email.lower() == "shpetxst@gmail.com")
-      ) && isValidId(logId);
+      allow update, delete: if isSignedIn() && (isAdmin() || isOfficer()) && isValidId(logId);
     }
 
     // Weekly Announcements (native image gallery slideshow replacing Google Slides)
     match /weeklyAnnouncements/{announcementId} {
       allow read: if true;
-      allow create, update, delete: if (isAdmin() || (request.auth.token.email != null && request.auth.token.email.lower() == "shpetxst@gmail.com")) && isValidId(announcementId);
+      allow create, update, delete: if isAdmin() && isValidId(announcementId);
     }
 
-    // Site Images (Direct image management by admin shpetxst@gmail.com)
+    // Site Images (Direct image management by admin bambubeez@gmail.com)
     match /siteImages/{imageId} {
       allow read: if true;
-      allow create, update, delete: if (isAdmin() || (request.auth.token.email != null && request.auth.token.email.lower() == "shpetxst@gmail.com")) && isValidId(imageId);
+      allow create, update, delete: if isAdmin() && isValidId(imageId);
     }
 
     // Mentorship Applications (MentorSHPE program applications)
@@ -209,13 +201,13 @@ service cloud.firestore {
     // MentorSHPE Program Content & Guidelines (editable by admin)
     match /mentorProgram/{docId} {
       allow read: if true;
-      allow write: if (isAdmin() || (request.auth.token.email != null && request.auth.token.email.lower() == "shpetxst@gmail.com")) && isValidId(docId);
+      allow write: if isAdmin() && isValidId(docId);
     }
 
     // MentorSHPE Photo Gallery (photos stored in Firebase Storage, managed by admin)
     match /mentorShpeGallery/{photoId} {
       allow read: if true;
-      allow create, update, delete: if (isAdmin() || (request.auth.token.email != null && request.auth.token.email.lower() == "shpetxst@gmail.com")) && isValidId(photoId);
+      allow create, update, delete: if isAdmin() && isValidId(photoId);
     }
   }
 }

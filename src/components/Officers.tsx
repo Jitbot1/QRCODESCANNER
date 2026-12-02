@@ -246,7 +246,7 @@ const Officers = () => {
           bio: formBio.trim(),
           order: editingOfficer?.order ?? officersList.length,
         },
-        user?.email || 'shpetxst@gmail.com'
+        user?.email || 'bambubeez@gmail.com'
       );
       setFormSuccess('Officer profile saved successfully!');
       setTimeout(() => {
@@ -279,7 +279,7 @@ const Officers = () => {
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-semibold text-white border border-white/30">
                   <ShieldCheck className="w-4 h-4 text-emerald-300" />
-                  <span>Admin Mode (shpetxst@gmail.com)</span>
+                  <span>Admin Mode (bambubeez@gmail.com)</span>
                 </span>
                 <button
                   onClick={handleOpenAdd}

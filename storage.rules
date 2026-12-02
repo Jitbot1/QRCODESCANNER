@@ -7,14 +7,14 @@ service firebase.storage {
     
     function isAdmin() {
       return isSignedIn() && (
-        request.auth.token.email == 'shpetxst@gmail.com' ||
-        (request.auth.token.email != null && request.auth.token.email.lower() == 'shpetxst@gmail.com') ||
+        request.auth.token.email == 'bambubeez@gmail.com' ||
+        (request.auth.token.email != null && request.auth.token.email.lower() == 'bambubeez@gmail.com') ||
         (request.auth.token.keys().hasAny(['admin']) && request.auth.token.admin == true) ||
         (request.auth.token.keys().hasAny(['role']) && request.auth.token.role == 'admin')
       );
     }
 
-    // Default global rule: read public, write admin shpetxst@gmail.com
+    // Default global rule: read public, write admin bambubeez@gmail.com
     match /{allPaths=**} {
       allow read: if true;
       allow write: if isAdmin();

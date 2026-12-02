@@ -62,7 +62,7 @@ export const EventsGoogleSlidesSection: React.FC = () => {
     try {
       const formatted = await updateEventsGoogleSlideUrl(
         inputUrl,
-        user?.email || 'shpetxst@gmail.com'
+        user?.email || 'bambubeez@gmail.com'
       );
       if (formatted) {
         setSlideEmbedUrl(formatted);

@@ -1646,7 +1646,7 @@ export const ProfileDashboard: React.FC = () => {
         </div>
 
         {/* ========================================================================= */}
-        {/* ADMIN MANAGEMENT PANEL: ONLY ACCESSIBLE BY shpetxst@gmail.com */}
+        {/* ADMIN MANAGEMENT PANEL: ONLY ACCESSIBLE BY bambubeez@gmail.com */}
         {/* ========================================================================= */}
         {isAdmin && (
           <div className="bg-white rounded-3xl shadow-xl border-2 border-emerald-400 p-6 md:p-8 space-y-6">
@@ -1660,7 +1660,7 @@ export const ProfileDashboard: React.FC = () => {
                     Administrator Roster & Membership Verification
                   </h3>
                   <p className="text-xs text-gray-500">
-                    Authorized exclusively for <strong className="font-mono text-emerald-800">shpetxst@gmail.com</strong>
+                    Authorized exclusively for <strong className="font-mono text-emerald-800">bambubeez@gmail.com</strong>
                   </p>
                 </div>
               </div>
