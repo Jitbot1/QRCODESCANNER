@@ -27,7 +27,6 @@ import { useAuth, UserProfile } from '../../context/useAuth';
 import { AdminAnalytics } from './AdminAnalytics';
 import { AdminImageManagement } from './AdminImageManagement';
 import { AdminScanner } from '../AdminScanner';
-import { FpgaControllerPanel } from '../FpgaControllerPanel';
 import { 
   collection, 
   doc, 
@@ -781,11 +780,6 @@ export const AdminHub: React.FC = () => {
                 </div>
 
               </div>
-            )}
-
-            {/* Live FPGA Verilog Access-Control Hardware Monitor (Projector Mode) */}
-            {attendanceMode === 'projector' && (
-              <FpgaControllerPanel canControlHardware={isAdmin} />
             )}
 
             {/* SUB-VIEW 2: EMBEDDED OFFICER CAMERA SCANNER */}

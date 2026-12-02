@@ -92,6 +92,24 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
+export class FpgaBackendUnavailableError extends Error {
+  readonly isBackendUnavailable = true;
+  constructor(message: string) {
+    super(message);
+    this.name = 'FpgaBackendUnavailableError';
+  }
+}
+
+async function fetchApi(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch (err) {
+    throw new FpgaBackendUnavailableError(
+      err instanceof Error ? err.message : 'Access-control backend unreachable'
+    );
+  }
+}
+
 async function parseJsonResponse<T extends Record<string, unknown>>(
   res: Response,
   endpoint: string
@@ -99,21 +117,21 @@ async function parseJsonResponse<T extends Record<string, unknown>>(
   const rawText = await res.text();
   const trimmed = rawText.trim();
 
-  if (res.status === 405) {
-    throw new Error(
-      `This URL is serving static frontend files only (HTTP 405 on ${endpoint}), so the Express + Verilog backend (server.ts) is not running here. Open the Development App URL or run "npm run dev" locally and set the Controller Backend URL (e.g. http://localhost:3000) in the Verilog Controller panel below.`
+  if (res.status === 405 || res.status === 404 || res.status === 501) {
+    throw new FpgaBackendUnavailableError(
+      `Static frontend host does not run Express backend (${endpoint}, HTTP ${res.status}).`
     );
   }
 
   if (!trimmed) {
-    throw new Error(
-      `Access-control API (${endpoint}) returned an empty response (HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ''}). Ensure the backend server is running.`
+    throw new FpgaBackendUnavailableError(
+      `Access-control API (${endpoint}) returned an empty response (HTTP ${res.status}).`
     );
   }
 
   if (/^<!doctype\s+html/i.test(trimmed) || /^<html/i.test(trimmed)) {
-    throw new Error(
-      `This URL returned HTML instead of the Express + Verilog JSON API for ${endpoint} (static SPA hosting). Use the Development App URL or run "npm run dev" locally and set the Controller Backend URL below.`
+    throw new FpgaBackendUnavailableError(
+      `Static SPA fallback returned HTML for ${endpoint}.`
     );
   }
 
@@ -129,7 +147,7 @@ async function parseJsonResponse<T extends Record<string, unknown>>(
 
 export async function fetchFpgaStatus(): Promise<FpgaHardwareResponse> {
   const headers = await getAuthHeaders();
-  const res = await fetch(buildApiUrl('/api/access-control/status'), { headers });
+  const res = await fetchApi(buildApiUrl('/api/access-control/status'), { headers });
   const data = await parseJsonResponse<{
     ok?: boolean;
     error?: string;
@@ -153,7 +171,7 @@ export async function authorizeWithFpgaController(params: {
   eventActive?: boolean;
 }): Promise<FpgaHardwareResponse> {
   const headers = await getAuthHeaders();
-  const res = await fetch(buildApiUrl('/api/access-control/authorize'), {
+  const res = await fetchApi(buildApiUrl('/api/access-control/authorize'), {
     method: 'POST',
     headers,
     body: JSON.stringify(params),
@@ -171,7 +189,7 @@ export async function authorizeWithFpgaController(params: {
 
 export async function triggerFpgaDoorOverride(): Promise<FpgaHardwareResponse> {
   const headers = await getAuthHeaders();
-  const res = await fetch(buildApiUrl('/api/access-control/override'), {
+  const res = await fetchApi(buildApiUrl('/api/access-control/override'), {
     method: 'POST',
     headers,
   });
@@ -188,7 +206,7 @@ export async function triggerFpgaDoorOverride(): Promise<FpgaHardwareResponse> {
 
 export async function resetFpgaSession(): Promise<FpgaHardwareResponse> {
   const headers = await getAuthHeaders();
-  const res = await fetch(buildApiUrl('/api/access-control/reset'), {
+  const res = await fetchApi(buildApiUrl('/api/access-control/reset'), {
     method: 'POST',
     headers,
   });

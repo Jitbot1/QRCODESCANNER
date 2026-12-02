@@ -23,8 +23,11 @@ import { collection, doc, getDoc, getDocs, onSnapshot, query, where } from 'fire
 import { db } from '../firebase';
 import { DEFAULT_MERIT_CATEGORIES, MeritCategory } from '../services/meritConfigService';
 import { recordAttendanceLog } from '../services/attendanceService';
-import { authorizeWithFpgaController, FpgaHardwareResponse } from '../services/fpgaAccessService';
-import { FpgaControllerPanel } from './FpgaControllerPanel';
+import {
+  authorizeWithFpgaController,
+  FpgaBackendUnavailableError,
+  FpgaHardwareResponse,
+} from '../services/fpgaAccessService';
 
 interface ScannedMemberResult {
   status: 'success' | 'blocked' | 'error';
@@ -57,7 +60,6 @@ export const AdminScanner: React.FC = () => {
   const [availableCameras, setAvailableCameras] = useState<{ id: string; label: string }[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState<string>('');
   const [quickPayMember, setQuickPayMember] = useState<UserProfile | null>(null);
-  const [latestHardware, setLatestHardware] = useState<FpgaHardwareResponse | null>(null);
   const [cameraRetryTick, setCameraRetryTick] = useState(0);
 
   const qrScannerRef = useRef<Html5Qrcode | null>(null);
@@ -233,54 +235,120 @@ export const AdminScanner: React.FC = () => {
           resolvedMember?.email?.toLowerCase() === 'bambubeez@gmail.com'
       );
 
-      // Execute Verilog FPGA Access-Control FSM over UART before recording admission
-      const fpgaDecision = await authorizeWithFpgaController({
-        memberKey: targetUid || netIdVal,
-        eventScope: `${new Date().toISOString().split('T')[0]}_${activeEvent}`,
-        eventTitle: activeEvent,
-        backendAuthValid: Boolean(resolvedMember),
-        isDuePayingMember: isActiveMember,
-        isNetIdVerified: isNetIdVerifiedMember,
-        eventActive: true,
-      });
-      setLatestHardware(fpgaDecision);
+      const todayStr = new Date().toISOString().split('T')[0];
 
-      if (fpgaDecision.duplicateBlocked) {
-        playSound(false);
-        const resultItem: ScannedMemberResult = {
-          status: 'blocked',
-          member: resolvedMember || undefined,
-          message: `Duplicate Admission Blocked by FPGA Controller: ${memberName} (${netIdVal}) was already admitted to ${activeEvent}. Door remains locked.`,
-          pointsAdded: 0,
-          timestamp: new Date().toLocaleTimeString(),
-        };
-        setLastScannedResult(resultItem);
-        setScanHistory((prev) => [resultItem, ...prev.slice(0, 19)]);
-        setQuickPayMember(null);
-        return;
+      // Execute Verilog FPGA Access-Control FSM when backend is running;
+      // on static hosting (e.g. Vercel) where server.ts/iverilog isn't present, fall back to Firestore verification.
+      let fpgaDecision: FpgaHardwareResponse | null = null;
+      try {
+        fpgaDecision = await authorizeWithFpgaController({
+          memberKey: targetUid || netIdVal,
+          eventScope: `${todayStr}_${activeEvent}`,
+          eventTitle: activeEvent,
+          backendAuthValid: Boolean(resolvedMember),
+          isDuePayingMember: isActiveMember,
+          isNetIdVerified: isNetIdVerifiedMember,
+          eventActive: true,
+        });
+      } catch (fpgaErr) {
+        if (!(fpgaErr instanceof FpgaBackendUnavailableError)) {
+          throw fpgaErr;
+        }
       }
 
-      if (
-        fpgaDecision.decisionLabel === 'DENIED_INVALID_AUTH' ||
-        fpgaDecision.decisionLabel === 'ERR_CHECKSUM'
-      ) {
-        playSound(false);
-        const resultItem: ScannedMemberResult = {
-          status: 'blocked',
-          member: resolvedMember || undefined,
-          message: resolvedMember
-            ? `Verilog Controller Denied (${fpgaDecision.decisionLabel}): ${memberName} (${netIdVal}) requires Texas State NetID verification and active event status. Attendance not recorded.`
-            : `Verilog Controller Denied (${fpgaDecision.decisionLabel}): Unrecognized member ID "${targetUid}". Attendance not recorded.`,
-          pointsAdded: 0,
-          timestamp: new Date().toLocaleTimeString(),
-        };
-        setLastScannedResult(resultItem);
-        setScanHistory((prev) => [resultItem, ...prev.slice(0, 19)]);
-        setQuickPayMember(null);
-        return;
+      if (fpgaDecision) {
+        if (fpgaDecision.duplicateBlocked) {
+          playSound(false);
+          const resultItem: ScannedMemberResult = {
+            status: 'blocked',
+            member: resolvedMember || undefined,
+            message: `Duplicate Admission Blocked: ${memberName} (${netIdVal}) was already admitted to ${activeEvent}.`,
+            pointsAdded: 0,
+            timestamp: new Date().toLocaleTimeString(),
+          };
+          setLastScannedResult(resultItem);
+          setScanHistory((prev) => [resultItem, ...prev.slice(0, 19)]);
+          setQuickPayMember(null);
+          return;
+        }
+
+        if (
+          fpgaDecision.decisionLabel === 'DENIED_INVALID_AUTH' ||
+          fpgaDecision.decisionLabel === 'ERR_CHECKSUM'
+        ) {
+          playSound(false);
+          const resultItem: ScannedMemberResult = {
+            status: 'blocked',
+            member: resolvedMember || undefined,
+            message: resolvedMember
+              ? `Access Denied (${fpgaDecision.decisionLabel}): ${memberName} (${netIdVal}) requires Texas State NetID verification and active event status. Attendance not recorded.`
+              : `Access Denied (${fpgaDecision.decisionLabel}): Unrecognized member ID "${targetUid}". Attendance not recorded.`,
+            pointsAdded: 0,
+            timestamp: new Date().toLocaleTimeString(),
+          };
+          setLastScannedResult(resultItem);
+          setScanHistory((prev) => [resultItem, ...prev.slice(0, 19)]);
+          setQuickPayMember(null);
+          return;
+        }
+      } else {
+        // Static/Vercel mode: enforce duplicate check, member lookup, and NetID verification directly against Firestore
+        if (!resolvedMember) {
+          playSound(false);
+          const resultItem: ScannedMemberResult = {
+            status: 'blocked',
+            message: `Unrecognized member ID "${targetUid}". Attendance not recorded.`,
+            pointsAdded: 0,
+            timestamp: new Date().toLocaleTimeString(),
+          };
+          setLastScannedResult(resultItem);
+          setScanHistory((prev) => [resultItem, ...prev.slice(0, 19)]);
+          setQuickPayMember(null);
+          return;
+        }
+
+        if (!isNetIdVerifiedMember) {
+          playSound(false);
+          const resultItem: ScannedMemberResult = {
+            status: 'blocked',
+            member: resolvedMember,
+            message: `Access Denied: ${memberName} (${netIdVal}) must verify their Texas State NetID first. Attendance not recorded.`,
+            pointsAdded: 0,
+            timestamp: new Date().toLocaleTimeString(),
+          };
+          setLastScannedResult(resultItem);
+          setScanHistory((prev) => [resultItem, ...prev.slice(0, 19)]);
+          setQuickPayMember(null);
+          return;
+        }
+
+        const existingLogsSnap = await getDocs(
+          query(collection(db, 'attendanceLogs'), where('userId', '==', targetUid))
+        );
+        const alreadyLoggedToday = existingLogsSnap.docs.some((d) => {
+          const data = d.data() as { eventName?: string; date?: string };
+          return data.eventName === activeEvent && data.date === todayStr;
+        });
+
+        if (alreadyLoggedToday) {
+          playSound(false);
+          const resultItem: ScannedMemberResult = {
+            status: 'blocked',
+            member: resolvedMember,
+            message: `Duplicate Check-In Blocked: ${memberName} (${netIdVal}) was already checked into ${activeEvent} today.`,
+            pointsAdded: 0,
+            timestamp: new Date().toLocaleTimeString(),
+          };
+          setLastScannedResult(resultItem);
+          setScanHistory((prev) => [resultItem, ...prev.slice(0, 19)]);
+          setQuickPayMember(null);
+          return;
+        }
       }
 
-      const creditMember = fpgaDecision.granted && isActiveMember;
+      const creditMember = fpgaDecision
+        ? fpgaDecision.granted && isActiveMember
+        : Boolean(resolvedMember) && isActiveMember && isNetIdVerifiedMember;
 
       await recordAttendanceLog({
         userId: targetUid,
@@ -293,11 +361,6 @@ export const AdminScanner: React.FC = () => {
         scannedBy: user?.email || 'bambubeez@gmail.com',
       });
 
-      const modeLabel =
-        fpgaDecision.uart.transport === 'physical-uart'
-          ? 'Hardware Lock Pulsed'
-          : 'Simulated Lock Pulsed (Icarus Verilog)';
-
       if (creditMember) {
         playSound(true);
         const updatedTotal =
@@ -305,7 +368,7 @@ export const AdminScanner: React.FC = () => {
         const resultItem: ScannedMemberResult = {
           status: 'success',
           member: resolvedMember || undefined,
-          message: `Verilog Access Granted (${modeLabel})! +${pointValue} points credited to ${memberName} (${netIdVal}).`,
+          message: `Attendance Confirmed! +${pointValue} points credited to ${memberName} (${netIdVal}).`,
           pointsAdded: pointValue,
           newTotal: updatedTotal,
           timestamp: new Date().toLocaleTimeString(),
@@ -314,12 +377,12 @@ export const AdminScanner: React.FC = () => {
         setScanHistory((prev) => [resultItem, ...prev.slice(0, 19)]);
         setQuickPayMember(null);
       } else {
-        // Non-member / guest check-in (Verilog denies unlock, Red LED + denial buzzer)
+        // Non-member / guest check-in (logged with 0 points)
         playSound(false);
         const resultItem: ScannedMemberResult = {
           status: 'blocked',
           member: resolvedMember || undefined,
-          message: `Verilog Access Denied (${fpgaDecision.decisionLabel} — Guest Check-In Logged): ${memberName} (${netIdVal}) signed in with 0 points. Active dues required for access & points.`,
+          message: `Guest Check-In Logged: ${memberName} (${netIdVal}) signed in with 0 points. Active dues required for merit points.`,
           pointsAdded: 0,
           timestamp: new Date().toLocaleTimeString(),
         };
@@ -405,19 +468,6 @@ export const AdminScanner: React.FC = () => {
 
       if (cameraRunIdRef.current !== runId) return;
 
-      // 2. Discover available cameras if not already listed
-      try {
-        const devices = await Html5Qrcode.getCameras();
-        if (cameraRunIdRef.current !== runId) return;
-        if (devices && devices.length > 0) {
-          setAvailableCameras(devices.map(d => ({ id: d.id, label: d.label || `Camera ${d.id.slice(0, 5)}` })));
-        }
-      } catch (devErr) {
-        console.warn('Could not enumerate cameras:', devErr);
-      }
-
-      if (cameraRunIdRef.current !== runId) return;
-
       const qrScanner = createQrReader('qr-reader-container');
       qrScannerRef.current = qrScanner;
 
@@ -451,6 +501,16 @@ export const AdminScanner: React.FC = () => {
       }
 
       setCameraState('running');
+
+      // Enumerate cameras after stream starts so permissions are already active without double-opening the camera
+      try {
+        const devices = await Html5Qrcode.getCameras();
+        if (cameraRunIdRef.current === runId && devices && devices.length > 0) {
+          setAvailableCameras(devices.map(d => ({ id: d.id, label: d.label || `Camera ${d.id.slice(0, 5)}` })));
+        }
+      } catch (devErr) {
+        console.warn('Could not enumerate cameras:', devErr);
+      }
     } catch (err: unknown) {
       if (cameraRunIdRef.current !== runId) return;
       console.warn('Camera start primary attempt error:', err);
@@ -1133,12 +1193,6 @@ export const AdminScanner: React.FC = () => {
           </div>
 
         </div>
-
-        {/* Live Verilog FPGA Hardware Access-Control Telemetry & Officer Controls */}
-        <FpgaControllerPanel
-          latestHardware={latestHardware}
-          canControlHardware={isAdmin}
-        />
 
       </div>
     </div>

@@ -14,7 +14,11 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { UserProfile } from '../context/auth-context-def';
-import { authorizeWithFpgaController } from './fpgaAccessService';
+import {
+  authorizeWithFpgaController,
+  FpgaBackendUnavailableError,
+  FpgaHardwareResponse,
+} from './fpgaAccessService';
 
 export interface ChapterEvent {
   id: string;
@@ -354,34 +358,46 @@ export async function claimAttendanceCodeWithTransaction(params: {
     currentPoints = Number(uData.meritPoints || 0);
   }
 
-  // Authorize admission strictly through Verilog FPGA Controller over UART (fail closed)
-  const fpgaDecision = await authorizeWithFpgaController({
-    memberKey: cleanUserId || cleanNetId,
-    eventScope: eventId,
-    eventId,
-    eventTitle: eventName,
-    backendAuthValid: existingUserSnap.exists(),
-    isDuePayingMember: isMember,
-    isNetIdVerified,
-    eventActive: activeEvent.active !== false,
-  });
-
-  if (fpgaDecision.duplicateBlocked) {
-    throw new Error(
-      `Duplicate check-in blocked by FPGA controller: NetID "${cleanNetId}" has already been admitted to "${eventName}".`
-    );
+  // Authorize admission through Verilog FPGA Controller when backend is running;
+  // on static hosts (e.g. Vercel) without server.ts/iverilog, fall back to verified Firestore status.
+  let fpgaDecision: FpgaHardwareResponse | null = null;
+  try {
+    fpgaDecision = await authorizeWithFpgaController({
+      memberKey: cleanUserId || cleanNetId,
+      eventScope: eventId,
+      eventId,
+      eventTitle: eventName,
+      backendAuthValid: existingUserSnap.exists(),
+      isDuePayingMember: isMember,
+      isNetIdVerified,
+      eventActive: activeEvent.active !== false,
+    });
+  } catch (fpgaErr) {
+    if (!(fpgaErr instanceof FpgaBackendUnavailableError)) {
+      throw fpgaErr;
+    }
   }
 
-  if (
-    fpgaDecision.decisionLabel === 'DENIED_INVALID_AUTH' ||
-    fpgaDecision.decisionLabel === 'ERR_CHECKSUM'
-  ) {
-    throw new Error(
-      `Access denied by Verilog controller (${fpgaDecision.decisionLabel}): Verified account, verified NetID, and active event status are required.`
-    );
+  if (fpgaDecision) {
+    if (fpgaDecision.duplicateBlocked) {
+      throw new Error(
+        `Duplicate check-in blocked by FPGA controller: NetID "${cleanNetId}" has already been admitted to "${eventName}".`
+      );
+    }
+
+    if (
+      fpgaDecision.decisionLabel === 'DENIED_INVALID_AUTH' ||
+      fpgaDecision.decisionLabel === 'ERR_CHECKSUM'
+    ) {
+      throw new Error(
+        `Access denied by Verilog controller (${fpgaDecision.decisionLabel}): Verified account, verified NetID, and active event status are required.`
+      );
+    }
   }
 
-  const fpgaGrantedMember = fpgaDecision.granted === true;
+  const fpgaGrantedMember = fpgaDecision
+    ? fpgaDecision.granted === true
+    : existingUserSnap.exists() && isMember;
   const pointsEarned = fpgaGrantedMember ? nominalPoints : 0;
   const memberStatus: 'active_member' | 'guest_visitor' = fpgaGrantedMember ? 'active_member' : 'guest_visitor';
   const newPointBalance = currentPoints + pointsEarned;
