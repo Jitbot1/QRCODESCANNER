@@ -1,12 +1,8 @@
-// ============================================================================
 // Module: uart_tx
-// Description: Synthesizable 8N1 UART Transmitter for FPGA Access Control
-//              Controller telemetry & response packet transmission.
-// ============================================================================
 `timescale 1ns / 1ps
 
 module uart_tx #(
-    parameter integer CLKS_PER_BIT = 434 // Default: 50 MHz / 115200 baud
+    parameter integer CLKS_PER_BIT = 434 
 ) (
     input  wire       clk,
     input  wire       rst_n,
@@ -50,7 +46,7 @@ module uart_tx #(
                 end
 
                 TX_START: begin
-                    tx_out <= 1'b0; // Start bit
+                    tx_out <= 1'b0; 
                     if (clk_cnt < (CLKS_PER_BIT - 1)) begin
                         clk_cnt <= clk_cnt + 16'd1;
                     end else begin
@@ -75,7 +71,7 @@ module uart_tx #(
                 end
 
                 TX_STOP: begin
-                    tx_out <= 1'b1; // Stop bit
+                    tx_out <= 1'b1; 
                     if (clk_cnt < (CLKS_PER_BIT - 1)) begin
                         clk_cnt <= clk_cnt + 16'd1;
                     end else begin
