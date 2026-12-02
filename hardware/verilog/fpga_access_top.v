@@ -1,13 +1,11 @@
-// ============================================================================
 // Module: fpga_access_top
 // Description: Top-level FPGA Access-Control Controller
 //   Integrates uart_rx, access_control_fsm, and uart_tx with physical FPGA
 //   board I/O pins (electronic lock relay, status LEDs, buzzer, debug regs).
-// ============================================================================
 `timescale 1ns / 1ps
 
 module fpga_access_top #(
-    parameter integer CLKS_PER_BIT        = 434, // 50 MHz / 115200 baud
+    parameter integer CLKS_PER_BIT        = 434, 
     parameter integer MAX_MEMBERS         = 128,
     parameter integer ACTUATE_CYCLES      = 24,
     parameter integer BUZZER_PULSE_CYCLES = 4
@@ -15,18 +13,15 @@ module fpga_access_top #(
     input  wire        clk,
     input  wire        rst_n,
 
-    // Hardware UART interface (connects to host/USB-UART bridge)
     input  wire        uart_rx_pin,
     output wire        uart_tx_pin,
 
-    // Physical Access-Control Actuators
-    output wire        lock_relay,     // Active-high electronic lock unlock signal
-    output wire        led_green,      // Access granted indicator
-    output wire        led_red,        // Access denied indicator
-    output wire        led_amber,      // Duplicate / override / warning LED
-    output wire        buzzer_out,     // Piezo buzzer control signal
+    output wire        lock_relay,     
+    output wire        led_green,      
+    output wire        led_red,      
+    output wire        led_amber,      
+    output wire        buzzer_out,    
 
-    // Hardware Status & Counter Register Buses
     output wire [2:0]  dbg_fsm_state,
     output wire [7:0]  dbg_status_reg,
     output wire [15:0] dbg_granted_count,
