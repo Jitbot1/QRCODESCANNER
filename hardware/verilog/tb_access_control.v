@@ -1,10 +1,5 @@
-// ============================================================================
 // Testbench: tb_access_control
 // Description: Self-checking Icarus Verilog testbench for fpga_access_top.
-//   Simulates full 8N1 UART serial bitstreams (host -> FPGA -> host) across
-//   all FSM transitions, membership checks, duplicate prevention, counters,
-//   hardware lock/LED/buzzer signals, status queries, and session reset.
-// ============================================================================
 `timescale 1ns / 1ps
 
 module tb_access_control;
@@ -35,7 +30,6 @@ module tb_access_control;
     integer pass_count = 0;
     integer fail_count = 0;
 
-    // Track peak actuator signals during each transaction
     reg seen_lock_high;
     reg seen_green_high;
     reg seen_red_high;
@@ -65,11 +59,9 @@ module tb_access_control;
         .dbg_last_decision  (dbg_last_decision)
     );
 
-    // 50 MHz clock (20 ns period)
     initial clk = 1'b0;
     always #10 clk = ~clk;
 
-    // Monitor actuator signals
     always @(posedge clk) begin
         if (lock_relay) seen_lock_high   <= 1'b1;
         if (led_green)  seen_green_high  <= 1'b1;
@@ -88,27 +80,22 @@ module tb_access_control;
         end
     endtask
 
-    // Transmit a single 8N1 UART byte onto uart_rx_pin
     task uart_send_byte(input [7:0] data);
         integer b;
         begin
-            // Start bit
             uart_rx_pin = 1'b0;
             repeat (CLKS_PER_BIT) @(posedge clk);
 
-            // 8 data bits LSB first
             for (b = 0; b < 8; b = b + 1) begin
                 uart_rx_pin = data[b];
                 repeat (CLKS_PER_BIT) @(posedge clk);
             end
 
-            // Stop bit
             uart_rx_pin = 1'b1;
             repeat (CLKS_PER_BIT) @(posedge clk);
         end
     endtask
 
-    // Receive a single 8N1 UART byte from uart_tx_pin
     task uart_recv_byte(output [7:0] data);
         integer b;
         integer timeout;
@@ -123,14 +110,11 @@ module tb_access_control;
                 fail_count = fail_count + 1;
                 data = 8'hFF;
             end else begin
-                // Advance to center of start bit
                 repeat (CLKS_PER_BIT / 2) @(posedge clk);
-                // Sample 8 data bits at center of each bit
                 for (b = 0; b < 8; b = b + 1) begin
                     repeat (CLKS_PER_BIT) @(posedge clk);
                     data[b] = uart_tx_pin;
                 end
-                // Wait through stop bit
                 repeat (CLKS_PER_BIT) @(posedge clk);
             end
         end
@@ -138,7 +122,6 @@ module tb_access_control;
 
     reg [7:0] resp_pkt [0:7];
 
-    // Send an 8-byte command frame and receive the 8-byte UART response
     task send_uart_command(
         input [7:0]  cmd,
         input [31:0] member_tag,
@@ -199,7 +182,6 @@ module tb_access_control;
         assert_eq("lock_relay", lock_relay, 0);
 
         $display("=== TEST 2: Admit Verified Paid Member #1 (tag=0x1234ABCD) ===");
-        // flags: bit0=auth_valid(1), bit1=paid_member(1), bit2=netid_ver(1), bit4=event_active(1) => 0x17
         send_uart_command(8'h01, 32'h1234ABCD, 8'h17, 1'b0);
         assert_eq("resp_sof", resp_pkt[0], 8'h55);
         assert_eq("resp_decision_GRANTED", resp_pkt[1], 8'h01);
@@ -220,7 +202,6 @@ module tb_access_control;
         assert_eq("seen_buzzer_high", seen_buzzer_high, 1);
 
         $display("=== TEST 4: Deny Unpaid / Guest Member (tag=0xCAFE0001) ===");
-        // flags: auth_valid=1, paid_member=0, netid_ver=1, event_active=1 => 0x15
         send_uart_command(8'h01, 32'hCAFE0001, 8'h15, 1'b0);
         assert_eq("resp_decision_DENIED_MEMBERSHIP", resp_pkt[1], 8'h02);
         assert_eq("denied_count", dbg_denied_count, 1);
@@ -229,19 +210,19 @@ module tb_access_control;
         assert_eq("seen_green_high", seen_green_high, 0);
 
         $display("=== TEST 5: Deny Invalid Backend Auth ===");
-        send_uart_command(8'h01, 32'hDEAD0002, 8'h16, 1'b0); // auth_valid=0, paid=1, netid=1, active=1
+        send_uart_command(8'h01, 32'hDEAD0002, 8'h16, 1'b0); 
         assert_eq("resp_decision_INVALID_AUTH", resp_pkt[1], 8'h04);
         assert_eq("denied_count", dbg_denied_count, 2);
         assert_eq("seen_lock_high_invalid", seen_lock_high, 0);
 
         $display("=== TEST 6: Deny Paid Member with Unverified NetID ===");
-        send_uart_command(8'h01, 32'hDEAD0003, 8'h13, 1'b0); // auth_valid=1, paid=1, netid=0, active=1
+        send_uart_command(8'h01, 32'hDEAD0003, 8'h13, 1'b0);
         assert_eq("resp_decision_UNVERIFIED_NETID", resp_pkt[1], 8'h04);
         assert_eq("denied_count", dbg_denied_count, 3);
         assert_eq("seen_lock_high_unverified", seen_lock_high, 0);
 
         $display("=== TEST 7: Deny Inactive Event ===");
-        send_uart_command(8'h01, 32'hDEAD0004, 8'h07, 1'b0); // auth_valid=1, paid=1, netid=1, active=0
+        send_uart_command(8'h01, 32'hDEAD0004, 8'h07, 1'b0);
         assert_eq("resp_decision_INACTIVE_EVENT", resp_pkt[1], 8'h04);
         assert_eq("denied_count", dbg_denied_count, 4);
         assert_eq("seen_lock_high_inactive", seen_lock_high, 0);
@@ -265,7 +246,6 @@ module tb_access_control;
         assert_eq("seen_lock_high_override", seen_lock_high, 1);
         assert_eq("seen_amber_high_override", seen_amber_high, 1);
 
-        // Auth check with FLAG_OFFICER_OVERRIDE=1 (bit3) on previously admitted tag
         send_uart_command(8'h01, 32'h1234ABCD, 8'h1F, 1'b0);
         assert_eq("resp_decision_AUTH_OVERRIDE_GRANTED", resp_pkt[1], 8'h01);
         assert_eq("granted_count_after_override", dbg_granted_count, 3);
