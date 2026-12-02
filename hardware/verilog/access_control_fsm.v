@@ -1,14 +1,3 @@
-// ============================================================================
-// Module: access_control_fsm
-// Description: Core FPGA Access-Control Finite State Machine (FSM)
-//   - Receives 8-byte framed UART commands from backend controller
-//   - Validates XOR frame checksum
-//   - Scans hardware duplicate-admission CAM table (MAX_MEMBERS entries)
-//   - Evaluates membership & backend authorization flags
-//   - Grants or denies admission and updates hardware counters & status regs
-//   - Drives physical actuator outputs: electronic lock, LEDs, and buzzer
-//   - Transmits 8-byte UART response & telemetry frame back to host
-// ============================================================================
 `timescale 1ns / 1ps
 
 module access_control_fsm #(
@@ -19,24 +8,20 @@ module access_control_fsm #(
     input  wire        clk,
     input  wire        rst_n,
 
-    // UART RX byte stream
     input  wire        rx_valid,
     input  wire [7:0]  rx_data,
     input  wire        rx_frame_err,
 
-    // UART TX byte stream
     input  wire        tx_busy,
     output reg         tx_start,
     output reg  [7:0]  tx_data,
 
-    // Physical Hardware Control Signals
     output reg         lock_unlock,
     output reg         led_green,
     output reg         led_red,
     output reg         led_amber,
     output reg         buzzer_out,
 
-    // Status Registers & Counters
     output reg  [2:0]  fsm_state,
     output reg  [7:0]  status_reg,
     output reg  [15:0] granted_count,
@@ -45,9 +30,6 @@ module access_control_fsm #(
     output reg  [7:0]  last_decision
 );
 
-    // ------------------------------------------------------------------------
-    // FSM States
-    // ------------------------------------------------------------------------
     localparam [2:0] ST_IDLE        = 3'd0,
                      ST_RX_FRAME    = 3'd1,
                      ST_PARSE_CHECK = 3'd2,
@@ -57,9 +39,7 @@ module access_control_fsm #(
                      ST_TX_RESP     = 3'd6,
                      ST_RESET_MEM   = 3'd7;
 
-    // ------------------------------------------------------------------------
-    // UART Frame & Command Definitions
-    // ------------------------------------------------------------------------
+   
     localparam [7:0] RX_SOF = 8'hAA;
     localparam [7:0] TX_SOF = 8'h55;
 
@@ -77,16 +57,13 @@ module access_control_fsm #(
                      DEC_OVERRIDE_OK         = 8'h07,
                      DEC_ERR_CHECKSUM        = 8'hEE;
 
-    // Auth flag bit positions in rx_buf[6]
     localparam integer FLAG_BACKEND_AUTH_VALID = 0;
     localparam integer FLAG_DUE_PAYING_MEMBER  = 1;
     localparam integer FLAG_NETID_VERIFIED     = 2;
     localparam integer FLAG_OFFICER_OVERRIDE   = 3;
     localparam integer FLAG_EVENT_ACTIVE       = 4;
 
-    // ------------------------------------------------------------------------
-    // Internal Registers & Hardware Duplicate-Prevention CAM Table
-    // ------------------------------------------------------------------------
+    
     reg [7:0]  rx_buf [0:7];
     reg [2:0]  rx_byte_idx;
 
@@ -105,7 +82,7 @@ module access_control_fsm #(
     reg [7:0]  active_flags;
 
     reg [15:0] actuate_timer;
-    reg [1:0]  buzzer_mode; // 0=off, 1=chime(grant), 2=double(dup), 3=alarm(deny)
+    reg [1:0]  buzzer_mode; 
     reg [2:0]  reset_idx_hi;
     reg [7:0]  reset_idx;
 
@@ -160,9 +137,7 @@ module access_control_fsm #(
             tx_start <= 1'b0;
 
             case (fsm_state)
-                // ------------------------------------------------------------
-                // ST_IDLE: Wait for SOF (0xAA) byte on UART RX
-                // ------------------------------------------------------------
+               
                 ST_IDLE: begin
                     lock_unlock <= 1'b0;
                     buzzer_out  <= 1'b0;
@@ -175,9 +150,7 @@ module access_control_fsm #(
                     end
                 end
 
-                // ------------------------------------------------------------
-                // ST_RX_FRAME: Collect remaining 7 bytes of UART command frame
-                // ------------------------------------------------------------
+               
                 ST_RX_FRAME: begin
                     if (rx_valid) begin
                         if (rx_frame_err) begin
@@ -194,9 +167,7 @@ module access_control_fsm #(
                     end
                 end
 
-                // ------------------------------------------------------------
-                // ST_PARSE_CHECK: Verify XOR checksum & route command
-                // ------------------------------------------------------------
+               
                 ST_PARSE_CHECK: begin
                     active_cmd        <= rx_buf[1];
                     active_member_tag <= {rx_buf[2], rx_buf[3], rx_buf[4], rx_buf[5]};
@@ -266,9 +237,7 @@ module access_control_fsm #(
                     end
                 end
 
-                // ------------------------------------------------------------
-                // ST_DUP_SCAN: Sequential hardware scan of duplicate-admission CAM
-                // ------------------------------------------------------------
+               
                 ST_DUP_SCAN: begin
                     if (dup_scan_idx < dup_entry_count && dup_scan_idx < MAX_MEMBERS[7:0]) begin
                         if (dup_table_valid[dup_scan_idx] &&
@@ -283,12 +252,9 @@ module access_control_fsm #(
                     end
                 end
 
-                // ------------------------------------------------------------
-                // ST_AUTHORIZE: Core access-control decision logic
-                // ------------------------------------------------------------
+               
                 ST_AUTHORIZE: begin
                     if (!active_flags[FLAG_BACKEND_AUTH_VALID] || !active_flags[FLAG_EVENT_ACTIVE]) begin
-                        // Backend rejected token/auth or event is inactive
                         last_decision <= DEC_DENIED_INVALID_AUTH;
                         lock_unlock   <= 1'b0;
                         led_green     <= 1'b0;
@@ -298,7 +264,6 @@ module access_control_fsm #(
                         if (denied_count != 8'hFF)
                             denied_count <= denied_count + 8'd1;
                     end else if (dup_found && !active_flags[FLAG_OFFICER_OVERRIDE]) begin
-                        // Duplicate admission blocked by hardware CAM
                         last_decision <= DEC_DENIED_DUPLICATE;
                         lock_unlock   <= 1'b0;
                         led_green     <= 1'b0;
@@ -308,7 +273,6 @@ module access_control_fsm #(
                         if (duplicate_count != 8'hFF)
                             duplicate_count <= duplicate_count + 8'd1;
                     end else if (!active_flags[FLAG_DUE_PAYING_MEMBER] && !active_flags[FLAG_OFFICER_OVERRIDE]) begin
-                        // Unpaid / guest membership -> door stays locked
                         last_decision <= DEC_DENIED_MEMBERSHIP;
                         lock_unlock   <= 1'b0;
                         led_green     <= 1'b0;
@@ -318,7 +282,6 @@ module access_control_fsm #(
                         if (denied_count != 8'hFF)
                             denied_count <= denied_count + 8'd1;
                     end else if (!active_flags[FLAG_NETID_VERIFIED] && !active_flags[FLAG_OFFICER_OVERRIDE]) begin
-                        // Unverified NetID -> door stays locked
                         last_decision <= DEC_DENIED_INVALID_AUTH;
                         lock_unlock   <= 1'b0;
                         led_green     <= 1'b0;
@@ -328,7 +291,6 @@ module access_control_fsm #(
                         if (denied_count != 8'hFF)
                             denied_count <= denied_count + 8'd1;
                     end else begin
-                        // Verified active due-paying member (or officer override) -> GRANT ACCESS
                         last_decision <= DEC_GRANTED;
                         lock_unlock   <= 1'b1;
                         led_green     <= 1'b1;
@@ -337,7 +299,6 @@ module access_control_fsm #(
                         buzzer_mode   <= 2'd1;
                         granted_count <= granted_count + 16'd1;
 
-                        // Store member_tag in duplicate-prevention CAM if not already present
                         if (!dup_found && (dup_entry_count < MAX_MEMBERS[7:0])) begin
                             dup_table_tag[dup_entry_count]   <= active_member_tag;
                             dup_table_valid[dup_entry_count] <= 1'b1;
@@ -349,11 +310,8 @@ module access_control_fsm #(
                     fsm_state     <= ST_ACTUATE;
                 end
 
-                // ------------------------------------------------------------
-                // ST_ACTUATE: Drive lock, LEDs, and buzzer waveform patterns
-                // ------------------------------------------------------------
+               
                 ST_ACTUATE: begin
-                    // Snapshot hardware I/O + decision state into status_reg
                     status_reg <= {
                         (buzzer_mode != 2'd0),
                         led_amber,
@@ -363,18 +321,16 @@ module access_control_fsm #(
                         ST_ACTUATE
                     };
 
-                    // Deterministic buzzer tone gate pattern
                     case (buzzer_mode)
-                        2'd1: buzzer_out <= (actuate_timer > (ACTUATE_CYCLES - BUZZER_PULSE_CYCLES)); // Single grant chime
-                        2'd2: buzzer_out <= ((actuate_timer % 8) < 4); // Double-beep duplicate warning
-                        2'd3: buzzer_out <= (actuate_timer > (ACTUATE_CYCLES >> 1)); // Long denial tone
+                        2'd1: buzzer_out <= (actuate_timer > (ACTUATE_CYCLES - BUZZER_PULSE_CYCLES)); 
+                        2'd2: buzzer_out <= ((actuate_timer % 8) < 4); 
+                        2'd3: buzzer_out <= (actuate_timer > (ACTUATE_CYCLES >> 1)); 
                         default: buzzer_out <= 1'b0;
                     endcase
 
                     if (actuate_timer > 16'd1) begin
                         actuate_timer <= actuate_timer - 16'd1;
                     end else begin
-                        // Latch TX response packet before returning outputs to safe state
                         tx_buf[0] <= TX_SOF;
                         tx_buf[1] <= last_decision;
                         tx_buf[2] <= {
@@ -411,9 +367,7 @@ module access_control_fsm #(
                     end
                 end
 
-                // ------------------------------------------------------------
-                // ST_RESET_MEM: Clear hardware duplicate CAM & reset counters
-                // ------------------------------------------------------------
+               
                 ST_RESET_MEM: begin
                     if (reset_idx < MAX_MEMBERS[7:0]) begin
                         dup_table_tag[reset_idx]   <= 32'd0;
@@ -446,9 +400,7 @@ module access_control_fsm #(
                     end
                 end
 
-                // ------------------------------------------------------------
-                // ST_TX_RESP: Transmit 8-byte response frame over UART TX
-                // ------------------------------------------------------------
+               
                 ST_TX_RESP: begin
                     if (!tx_wait_ack) begin
                         if (!tx_busy) begin
@@ -465,7 +417,6 @@ module access_control_fsm #(
                             end
                         end
                     end else begin
-                        // Wait for uart_tx to assert and deassert tx_busy
                         if (!tx_busy && !tx_start) begin
                             tx_wait_ack <= 1'b0;
                             tx_byte_idx <= tx_byte_idx + 4'd1;
